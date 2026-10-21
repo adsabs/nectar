@@ -117,6 +117,23 @@ describe('landingGSSP', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  test('does not re-save when the modern marker matches the stored preference', async () => {
+    const { ctx, save } = getMockContext({ landingForm: 'modern' }, { form: 'modern' });
+
+    await landingGSSP(ctx);
+
+    expect(ctx.req.session.landingForm).toBe('modern');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test('carries repeated query params onto the redirect target', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' }, { fq: ['a', 'b'] });
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)?.destination).toBe('/classic-form?fq=a&fq=b');
+  });
+
   test('suppresses the redirect for the ADS entry point', async () => {
     const { ctx } = getMockContext({ landingForm: 'classic' }, { fromADS: 'true' });
 
