@@ -343,7 +343,7 @@ const getListOfAppliedDefaultDatabases = (databases: IADSApiUserDataResponse['de
   return defaultDatabases;
 };
 
-export { injectSessionGSSP as getServerSideProps } from '@/ssr-utils';
+export { landingGSSP as getServerSideProps } from '@/ssr-utils';
 
 const Stats = () => {
   return (
