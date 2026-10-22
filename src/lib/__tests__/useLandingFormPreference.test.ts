@@ -1,7 +1,16 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderHook } from '@/test-utils';
 import { AppMode } from '@/types';
-import { LandingFormPreference } from '@/api/user/types';
-import { getLandingFormUrl } from '@/lib/useLandingFormPreference';
+import { LandingFormPreference, UserDataKeys } from '@/api/user/types';
+import { getLandingFormUrl, useLandingFormPreference } from '@/lib/useLandingFormPreference';
+
+const mocks = vi.hoisted(() => ({
+  useSession: vi.fn(() => ({ isAuthenticated: false })),
+  useSettings: vi.fn(() => ({ settings: {} as Record<string, string> })),
+}));
+
+vi.mock('@/lib/useSession', () => ({ useSession: mocks.useSession }));
+vi.mock('@/lib/useSettings', () => ({ useSettings: mocks.useSettings }));
 
 describe('getLandingFormUrl', () => {
   describe('non-Astrophysics modes', () => {
@@ -13,11 +22,31 @@ describe('getLandingFormUrl', () => {
       AppMode.BIO_PHYSICAL,
     ];
 
-    test.each(nonAstroModes)('returns "/" for %s mode regardless of preferences', (mode) => {
+    test.each(nonAstroModes)('honors an explicit Classic preference in %s mode', (mode) => {
       const result = getLandingFormUrl({
         isAuthenticated: true,
         userPreference: LandingFormPreference.Classic,
+        lastUsedForm: null,
+        mode,
+      });
+      expect(result).toBe('/classic-form');
+    });
+
+    test.each(nonAstroModes)('honors a stored last-used form in %s mode', (mode) => {
+      const result = getLandingFormUrl({
+        isAuthenticated: false,
+        userPreference: undefined,
         lastUsedForm: 'paper',
+        mode,
+      });
+      expect(result).toBe('/paper-form');
+    });
+
+    test.each(nonAstroModes)('still defaults to "/" with no preference in %s mode', (mode) => {
+      const result = getLandingFormUrl({
+        isAuthenticated: false,
+        userPreference: undefined,
+        lastUsedForm: null,
         mode,
       });
       expect(result).toBe('/');
@@ -119,7 +148,7 @@ describe('getLandingFormUrl', () => {
       expect(result).toBe('/classic-form');
     });
 
-    test('handles invalid userPreference by falling back to localStorage', () => {
+    test('handles invalid userPreference by falling back to the stored form', () => {
       const result = getLandingFormUrl({
         isAuthenticated: true,
         userPreference: 'Invalid Preference' as LandingFormPreference,
@@ -138,5 +167,66 @@ describe('getLandingFormUrl', () => {
       });
       expect(result).toBe('/');
     });
+  });
+});
+
+describe('useLandingFormPreference', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mocks.useSession.mockReturnValue({ isAuthenticated: false });
+    mocks.useSettings.mockReturnValue({ settings: {} });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  test('resolves the url from the session-backed store value', () => {
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/classic-form');
+  });
+
+  test('defaults to the modern form when the store carries no preference', () => {
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/');
+  });
+
+  test('no longer consults localStorage for the last used form', () => {
+    localStorage.setItem('last-landing-form', 'classic');
+
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/');
+  });
+
+  test('lets an explicit account preference outrank the session value', () => {
+    mocks.useSession.mockReturnValue({ isAuthenticated: true });
+    mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Modern } });
+
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/');
+  });
+
+  test('falls through to the session value when the account preference is Auto', () => {
+    mocks.useSession.mockReturnValue({ isAuthenticated: true });
+    mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Auto } });
+
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'paper' },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/paper-form');
   });
 });

@@ -1,8 +1,10 @@
 import { StoreSlice } from '@/store';
 import { IBootstrapPayload } from '@/api/user/types';
+import { LandingFormKey } from '@/lib/landing-form-key';
 
 export interface IUserState {
   user: Pick<IBootstrapPayload, 'username' | 'anonymous' | 'access_token' | 'expires_at'>;
+  landingForm: LandingFormKey | undefined;
 }
 
 export interface IUserAction {
@@ -19,6 +21,7 @@ const defaultUserData: IUserState['user'] = {
 
 export const userSlice: StoreSlice<IUserState & IUserAction> = (set, get) => ({
   user: defaultUserData,
+  landingForm: undefined,
 
   resetUser: () => set({ user: defaultUserData }, false, 'user/resetUser'),
 

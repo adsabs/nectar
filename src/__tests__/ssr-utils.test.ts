@@ -74,6 +74,28 @@ describe('updateUserStateSSR', () => {
     expect(props.dehydratedAppState).not.toHaveProperty('mode');
   });
 
+  test('should surface the session landing form to the client', async () => {
+    const context = getMockContext({ landingForm: 'classic' });
+    const result = await updateUserStateSSR(context, { props: {} });
+
+    if (!('props' in result)) {
+      throw new Error('Expected props in result');
+    }
+    const props = result.props as SSRPropsWithState;
+    expect(props.dehydratedAppState).toEqual(expect.objectContaining({ landingForm: 'classic' }));
+  });
+
+  test('should omit the landing form when the session has no preference', async () => {
+    const context = getMockContext({});
+    const result = await updateUserStateSSR(context, { props: {} });
+
+    if (!('props' in result)) {
+      throw new Error('Expected props in result');
+    }
+    const props = result.props as SSRPropsWithState;
+    expect(props.dehydratedAppState).not.toHaveProperty('landingForm');
+  });
+
   test('should respect persisted state even with legacy referrer', async () => {
     // Cookie-based mode takes precedence; referer header is ignored.
     const prefs = { mode: 'EARTH_SCIENCE' };
