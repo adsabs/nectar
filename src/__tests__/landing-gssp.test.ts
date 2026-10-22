@@ -134,6 +134,23 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)?.destination).toBe('/classic-form?fq=a&fq=b');
   });
 
+  test('suppresses the redirect for the home-suppress marker', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' }, { home: '1' });
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)).toBeNull();
+  });
+
+  test('does not record a preference for the home-suppress marker', async () => {
+    const { ctx, save } = getMockContext({ landingForm: 'classic' }, { home: '1' });
+
+    await landingGSSP(ctx);
+
+    expect(ctx.req.session.landingForm).toBe('classic');
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test('suppresses the redirect for the ADS entry point', async () => {
     const { ctx } = getMockContext({ landingForm: 'classic' }, { fromADS: 'true' });
 

@@ -5,6 +5,7 @@ import { FC, useEffect, useRef, useState } from 'react';
 import shallow from 'zustand/shallow';
 import { useStore } from '@/store';
 import { AppMode } from '@/types';
+import { HOME_SUPPRESS_URL } from '@/lib/landing-form-key';
 import {
   appModeToDisciplineParam,
   getAppModeLabel,
@@ -246,7 +247,7 @@ export const AppModeUrlNotice: FC = () => {
     // discipline there would just re-trigger the switch, so navigate home.
     if (isForcedSwitch) {
       setForcedAstroFromMode(null);
-      void router.push('/');
+      void router.push(HOME_SUPPRESS_URL);
       return;
     }
 
