@@ -15,6 +15,7 @@ import { SearchMode } from '@/utils/common/searchMode';
 import { getIsolationScope } from '@sentry/nextjs';
 import { authTagForSession, SENTRY_AUTH_TAG_NAME } from '@/lib/sentryAuthTag';
 import { ErrorSource, handleError } from '@/lib/errorHandler';
+import { HOME_SUPPRESS_PARAM } from '@/lib/landing-form-key';
 
 const log = logger.child({}, { msgPrefix: '[ssr-inject] ' });
 
@@ -105,6 +106,11 @@ const isFromADSEntry = (query: GetServerSidePropsContext['query']): boolean => {
   return (Array.isArray(value) ? value[0] : value) === 'true';
 };
 
+const isHomeSuppressEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.[HOME_SUPPRESS_PARAM];
+  return (Array.isArray(value) ? value[0] : value) === '1';
+};
+
 const buildRedirectQueryString = (query: GetServerSidePropsContext['query']): string => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -129,7 +135,11 @@ const landingFormHandler: IncomingGSSP = async (ctx, prevResult) => {
   }
 
   const preference = session.landingForm;
-  if (!isFromADSEntry(ctx.query) && (preference === 'classic' || preference === 'paper')) {
+  if (
+    !isFromADSEntry(ctx.query) &&
+    !isHomeSuppressEntry(ctx.query) &&
+    (preference === 'classic' || preference === 'paper')
+  ) {
     const queryString = buildRedirectQueryString(ctx.query);
     const destination = queryString
       ? `${LANDING_FORM_REDIRECT_PATH[preference]}?${queryString}`
