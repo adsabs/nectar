@@ -1,11 +1,9 @@
-import { useCallback, useState } from 'react';
 import { useSession } from '@/lib/useSession';
 import { useSettings } from '@/lib/useSettings';
 import { useStore } from '@/store';
-import { AppMode, LocalSettings } from '@/types';
+import { AppMode } from '@/types';
 import { LandingFormPreference, UserDataKeys } from '@/api/user/types';
-
-export type LandingFormKey = 'modern' | 'classic' | 'paper';
+import { LandingFormKey } from '@/lib/landing-form-key';
 
 const FORM_KEY_TO_URL: Record<LandingFormKey, string> = {
   modern: '/',
@@ -27,32 +25,13 @@ const URL_TO_FORM_KEY: Record<string, LandingFormKey> = {
 
 interface UseLandingFormPreferenceResult {
   landingFormUrl: string;
-  persistCurrentForm: (form: LandingFormKey) => void;
-}
-
-// Initialize localStorage value synchronously to avoid double-render
-function getInitialLastUsedForm(): LandingFormKey | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  const stored = localStorage.getItem(LocalSettings.LAST_LANDING_FORM);
-  return stored && isValidFormKey(stored) ? stored : null;
 }
 
 export const useLandingFormPreference = (): UseLandingFormPreferenceResult => {
   const { isAuthenticated } = useSession();
   const { settings } = useSettings({ suspense: false }, true);
   const mode = useStore((state) => state.mode);
-  const [lastUsedForm, setLastUsedForm] = useState<LandingFormKey | null>(
-    getInitialLastUsedForm
-  );
-
-  const persistCurrentForm = useCallback((form: LandingFormKey) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(LocalSettings.LAST_LANDING_FORM, form);
-      setLastUsedForm(form);
-    }
-  }, []);
+  const lastUsedForm = useStore((state) => state.landingForm) ?? null;
 
   const landingFormUrl = getLandingFormUrl({
     isAuthenticated,
@@ -63,13 +42,8 @@ export const useLandingFormPreference = (): UseLandingFormPreferenceResult => {
 
   return {
     landingFormUrl,
-    persistCurrentForm,
   };
 };
-
-function isValidFormKey(value: string): value is LandingFormKey {
-  return value === 'modern' || value === 'classic' || value === 'paper';
-}
 
 interface GetLandingFormUrlParams {
   isAuthenticated: boolean;
@@ -78,17 +52,7 @@ interface GetLandingFormUrlParams {
   mode: AppMode;
 }
 
-function getLandingFormUrl({
-  isAuthenticated,
-  userPreference,
-  lastUsedForm,
-  mode,
-}: GetLandingFormUrlParams): string {
-  // Form tabs only exist in Astrophysics mode
-  if (mode !== AppMode.ASTROPHYSICS) {
-    return '/';
-  }
-
+function getLandingFormUrl({ isAuthenticated, userPreference, lastUsedForm }: GetLandingFormUrlParams): string {
   // For authenticated users with an explicit preference (not "Auto")
   if (isAuthenticated && userPreference && userPreference !== LandingFormPreference.Auto) {
     const url = PREFERENCE_TO_URL[userPreference];
@@ -97,7 +61,6 @@ function getLandingFormUrl({
     }
   }
 
-  // For unauthenticated users or "Auto" preference, use localStorage
   if (lastUsedForm) {
     return FORM_KEY_TO_URL[lastUsedForm];
   }

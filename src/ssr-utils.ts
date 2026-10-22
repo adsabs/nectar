@@ -81,6 +81,7 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
         notification: getNotification(ctx.query?.notify as NotificationId),
         ...(resolvedMode && { mode: resolvedMode }),
         ...(cookieSearchMode && { searchMode: cookieSearchMode }),
+        ...(ctx.req.session.landingForm && { landingForm: ctx.req.session.landingForm }),
       } as AppState,
       dehydratedState: dehydrate(qc),
     },
