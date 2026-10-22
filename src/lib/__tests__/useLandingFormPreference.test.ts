@@ -13,53 +13,12 @@ vi.mock('@/lib/useSession', () => ({ useSession: mocks.useSession }));
 vi.mock('@/lib/useSettings', () => ({ useSettings: mocks.useSettings }));
 
 describe('getLandingFormUrl', () => {
-  describe('non-Astrophysics modes', () => {
-    const nonAstroModes = [
-      AppMode.GENERAL,
-      AppMode.HELIOPHYSICS,
-      AppMode.PLANET_SCIENCE,
-      AppMode.EARTH_SCIENCE,
-      AppMode.BIO_PHYSICAL,
-    ];
-
-    test.each(nonAstroModes)('honors an explicit Classic preference in %s mode', (mode) => {
-      const result = getLandingFormUrl({
-        isAuthenticated: true,
-        userPreference: LandingFormPreference.Classic,
-        lastUsedForm: null,
-        mode,
-      });
-      expect(result).toBe('/classic-form');
-    });
-
-    test.each(nonAstroModes)('honors a stored last-used form in %s mode', (mode) => {
-      const result = getLandingFormUrl({
-        isAuthenticated: false,
-        userPreference: undefined,
-        lastUsedForm: 'paper',
-        mode,
-      });
-      expect(result).toBe('/paper-form');
-    });
-
-    test.each(nonAstroModes)('still defaults to "/" with no preference in %s mode', (mode) => {
-      const result = getLandingFormUrl({
-        isAuthenticated: false,
-        userPreference: undefined,
-        lastUsedForm: null,
-        mode,
-      });
-      expect(result).toBe('/');
-    });
-  });
-
-  describe('Astrophysics mode - authenticated users', () => {
+  describe('authenticated users', () => {
     test('returns classic form URL when preference is Classic Form', () => {
       const result = getLandingFormUrl({
         isAuthenticated: true,
         userPreference: LandingFormPreference.Classic,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/classic-form');
     });
@@ -69,17 +28,42 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: true,
         userPreference: LandingFormPreference.Paper,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/paper-form');
     });
 
-    test('returns modern form URL when preference is Modern Form', () => {
+    test('returns the marked modern URL when preference is Modern Form', () => {
       const result = getLandingFormUrl({
         isAuthenticated: true,
         userPreference: LandingFormPreference.Modern,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
+      });
+      expect(result).toBe('/?form=modern');
+    });
+
+    test('marks the modern URL so a stale session preference cannot bounce it back', () => {
+      const result = getLandingFormUrl({
+        isAuthenticated: true,
+        userPreference: LandingFormPreference.Modern,
+        lastUsedForm: 'classic',
+      });
+      expect(result).toBe('/?form=modern');
+    });
+
+    test('marks the modern URL when modern is the stored session form', () => {
+      const result = getLandingFormUrl({
+        isAuthenticated: false,
+        userPreference: undefined,
+        lastUsedForm: 'modern',
+      });
+      expect(result).toBe('/?form=modern');
+    });
+
+    test('leaves the default unmarked, since no preference cannot be redirected', () => {
+      const result = getLandingFormUrl({
+        isAuthenticated: false,
+        userPreference: undefined,
+        lastUsedForm: null,
       });
       expect(result).toBe('/');
     });
@@ -89,7 +73,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: true,
         userPreference: LandingFormPreference.Auto,
         lastUsedForm: 'classic',
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/classic-form');
     });
@@ -99,19 +82,17 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: true,
         userPreference: LandingFormPreference.Auto,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/');
     });
   });
 
-  describe('Astrophysics mode - unauthenticated users', () => {
+  describe('unauthenticated users', () => {
     test('uses localStorage for last used form', () => {
       const result = getLandingFormUrl({
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: 'paper',
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/paper-form');
     });
@@ -121,7 +102,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/');
     });
@@ -131,7 +111,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: false,
         userPreference: LandingFormPreference.Classic,
         lastUsedForm: 'paper',
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/paper-form');
     });
@@ -143,7 +122,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: true,
         userPreference: undefined,
         lastUsedForm: 'classic',
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/classic-form');
     });
@@ -153,7 +131,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: true,
         userPreference: 'Invalid Preference' as LandingFormPreference,
         lastUsedForm: 'paper',
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/paper-form');
     });
@@ -163,7 +140,6 @@ describe('getLandingFormUrl', () => {
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: null,
-        mode: AppMode.ASTROPHYSICS,
       });
       expect(result).toBe('/');
     });
@@ -216,7 +192,7 @@ describe('useLandingFormPreference', () => {
       initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
     });
 
-    expect(result.current.landingFormUrl).toBe('/');
+    expect(result.current.landingFormUrl).toBe('/?form=modern');
   });
 
   test('falls through to the session value when the account preference is Auto', () => {
@@ -228,5 +204,31 @@ describe('useLandingFormPreference', () => {
     });
 
     expect(result.current.landingFormUrl).toBe('/paper-form');
+  });
+
+  describe('outside Astrophysics', () => {
+    const nonAstroModes = [
+      AppMode.GENERAL,
+      AppMode.HELIOPHYSICS,
+      AppMode.PLANET_SCIENCE,
+      AppMode.EARTH_SCIENCE,
+      AppMode.BIO_PHYSICAL,
+    ];
+
+    test.each(nonAstroModes)('honors a stored classic preference in %s mode', (mode) => {
+      const { result } = renderHook(() => useLandingFormPreference(), {
+        initialStore: { mode, landingForm: 'classic' },
+      });
+
+      expect(result.current.landingFormUrl).toBe('/classic-form');
+    });
+
+    test.each(nonAstroModes)('still defaults to "/" with no preference in %s mode', (mode) => {
+      const { result } = renderHook(() => useLandingFormPreference(), {
+        initialStore: { mode },
+      });
+
+      expect(result.current.landingFormUrl).toBe('/');
+    });
   });
 });

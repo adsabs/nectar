@@ -8,6 +8,7 @@ import { ScixAndNasaLogo_H } from '@/components/images/ScixAndNasaLogo-H';
 
 import { SimpleLink } from '@/components/SimpleLink/SimpleLink';
 import { useColorModeColors } from '@/lib/useColorModeColors';
+import { MODERN_FORM_MARKER_URL } from '@/lib/landing-form-key';
 
 const imageStyle: CSSProperties = { objectFit: 'cover', opacity: '50%', zIndex: 0 };
 export const LandingTabs = (): ReactElement => {
@@ -79,7 +80,12 @@ const Tabs = ({ show }: { show: boolean }) => {
   return (
     <HStack justifyContent="center" spacing={2} zIndex={5} fontSize={{ base: 'md', sm: 'lg' }}>
       <Tab data-tour="classic-form-tab" href="/classic-form" label="Classic Form" active={tab === 'classic-form'} />
-      <Tab data-tour="modern-form-tab" href="/" label="Modern Form" active={tab === 'modern-form'} />
+      <Tab
+        data-tour="modern-form-tab"
+        href={MODERN_FORM_MARKER_URL}
+        label="Modern Form"
+        active={tab === 'modern-form'}
+      />
       <Tab data-tour="paper-form-tab" href="/paper-form" label="Paper Form" active={tab === 'paper-form'} />
       <input type="hidden" data-testid="active-tab" name="active-tab" value={tab} />
     </HStack>
