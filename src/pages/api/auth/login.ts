@@ -72,7 +72,11 @@ export const handleAuthentication = async (
 
     if (status === HttpStatusCode.Ok) {
       // user has been authenticated
+      const preservedLandingForm = session.landingForm;
       session.destroy();
+      if (preservedLandingForm) {
+        session.landingForm = preservedLandingForm;
+      }
 
       // apply the session cookie to the response
       res.setHeader('set-cookie', headers['set-cookie']);
