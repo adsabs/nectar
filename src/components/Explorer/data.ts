@@ -69,7 +69,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     id: 'general',
     facetKey: 'general',
     searchQueryValue: 'general',
-    label: 'General Science',
+    label: 'Other Science',
     image: '/images/browse/discipline/general-science.jpg',
     subset: [],
   },
