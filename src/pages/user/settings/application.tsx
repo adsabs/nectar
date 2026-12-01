@@ -3,9 +3,9 @@ import { Box, Checkbox, CheckboxGroup, FormControl, FormLabel, Spinner, Stack } 
 import { APP_DEFAULTS } from '@/config';
 import { composeNextGSSP } from '@/ssr-utils';
 import { GetServerSideProps } from 'next';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { dehydrate, QueryClient, QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { dehydrate, QueryClient } from '@tanstack/react-query';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { useSettings } from '@/lib/useSettings';
 import { isNotEmpty } from 'ramda-adjunct';
@@ -68,21 +68,16 @@ const Page = () => {
       maxW={{ base: 'container.sm', lg: 'container.lg' }}
       headerAction={<ResetSettingsButton settingsKeys={applicationSettingsKeys} label="Reset to defaults" />}
     >
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to load user settings',
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <AppSettingsPage />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to load user settings',
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="AppSettingsPage"
+      >
+        <AppSettingsPage />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };

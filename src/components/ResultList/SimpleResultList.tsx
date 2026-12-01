@@ -2,12 +2,11 @@ import { Alert, AlertIcon, Box, Flex, Text, VisuallyHidden } from '@chakra-ui/re
 import { useIsClient } from '@/lib/useIsClient';
 import PT from 'prop-types';
 import { HTMLAttributes, ReactElement, ReactNode } from 'react';
-import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
+import { AppErrorBoundary, FallbackProps } from '@/components/ErrorBoundary/ErrorBoundary';
 import { Item, IItemProps } from './Item';
 import { useHighlights } from './useHighlights';
 import { useAbstracts } from './useAbstracts';
 import { IDocsEntity } from '@/api/search/types';
-import { handleBoundaryError } from '@/lib/errorHandler';
 import { useResultsRenderSpan } from '@/lib/useRenderSpan';
 import { useIsPrinting } from '@/lib/useIsPrinting';
 import { VirtualResultRows } from './VirtualResultRows';
@@ -51,14 +50,13 @@ const ItemErrorFallback = ({ bibcode }: { bibcode: string } & FallbackProps) => 
  * from crashing the entire results list
  */
 const SafeItem = (props: IItemProps) => (
-  <ErrorBoundary
-    onError={(error, errorInfo) =>
-      handleBoundaryError(error, errorInfo, { component: 'Item', bibcode: props.doc.bibcode })
-    }
-    fallbackRender={(fallbackProps) => <ItemErrorFallback {...fallbackProps} bibcode={props.doc.bibcode} />}
+  <AppErrorBoundary
+    onErrorRender={(fallbackProps) => <ItemErrorFallback {...fallbackProps} bibcode={props.doc.bibcode} />}
+    component="Item"
+    context={{ bibcode: props.doc.bibcode }}
   >
     <Item {...props} />
-  </ErrorBoundary>
+  </AppErrorBoundary>
 );
 
 export const SimpleResultList = (props: ISimpleResultListProps): ReactElement => {

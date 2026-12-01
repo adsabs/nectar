@@ -33,7 +33,7 @@ import {
 } from '@chakra-ui/react';
 import { useOrcid } from '@/lib/orcid/useOrcid';
 import { OrcidLogo } from '@/components/images';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOrcidPrefs } from '@/lib/orcid/useOrcidPrefs';
 
 import { isValidIOrcidUser } from '@/api/orcid/models';
@@ -41,8 +41,7 @@ import { MagnifyingGlassIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/
 import { remove, update } from 'ramda';
 import { isNotNilOrEmpty } from 'ramda-adjunct';
 import escapeHtml from 'escape-html';
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 
 import { SearchQueryLinkButton } from '@/components/SearchQueryLink';
@@ -61,30 +60,25 @@ export const UserSettings = () => {
   const body = (
     <Box w="250px">
       <OrcidHeader />
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            fallbackRender={getFallBackAlert({
-              status: 'warning',
-              label: 'Unable to load settings',
-            })}
-            onReset={reset}
-          >
-            <Suspense fallback={<UserSettingSkeleton />}>
-              <form onSubmit={noop}>
-                <FormControl mt={4}>
-                  <FormLabel htmlFor="aff-editor">Academic Affiliation</FormLabel>
-                  <AffiliationEditor id="aff-editor" />
-                </FormControl>
-                <FormControl mt={4}>
-                  <FormLabel>Aliases</FormLabel>
-                  <AliasList />
-                </FormControl>
-              </form>
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'warning',
+          label: 'Unable to load settings',
+        })}
+        onLoadingRender={() => <UserSettingSkeleton />}
+        component="UserSettings"
+      >
+        <form onSubmit={noop}>
+          <FormControl mt={4}>
+            <FormLabel htmlFor="aff-editor">Academic Affiliation</FormLabel>
+            <AffiliationEditor id="aff-editor" />
+          </FormControl>
+          <FormControl mt={4}>
+            <FormLabel>Aliases</FormLabel>
+            <AliasList />
+          </FormControl>
+        </form>
+      </AppErrorBoundary>
       <Flex fontSize="sm" mt={10} justifyContent="end">
         <LogoutButton />
       </Flex>

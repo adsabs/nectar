@@ -2,7 +2,7 @@ import { Flex, Heading, LayoutProps, Stack, Text } from '@chakra-ui/react';
 
 import Head from 'next/head';
 import { FC, ReactNode } from 'react';
-import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
+import { AppErrorBoundary, FallbackProps } from '@/components/ErrorBoundary/ErrorBoundary';
 import { SuspendedAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { BRAND_NAME_FULL } from '@/config';
 import { SettingsSideNav } from '@/components/Settings';
@@ -29,7 +29,9 @@ export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, head
           </Heading>
           {headerAction}
         </Flex>
-        <ErrorBoundary fallbackRender={Fallback}>{children}</ErrorBoundary>
+        <AppErrorBoundary onErrorRender={Fallback} component="SettingsLayout">
+          {children}
+        </AppErrorBoundary>
       </Stack>
     </Stack>
   );

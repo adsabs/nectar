@@ -18,7 +18,7 @@ import {
 import { APP_DEFAULTS } from '@/config';
 import { useRouter } from 'next/router';
 import { ChangeEventHandler, Dispatch, HTMLAttributes, ReactElement, useEffect, useState } from 'react';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { CitationExporterEvent } from './CitationExporter.machine';
 import { AuthorCutoffField } from './components/AuthorCutoffField';
 import { CustomFormatSelect } from './components/CustomFormatSelect';
@@ -65,9 +65,12 @@ export const CitationExporter = (props: ICitationExporterProps): ReactElement =>
 
   // wrap component here with error boundary to capture run-away errors
   return (
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
+    <AppErrorBoundary
+      onErrorRender={(fallbackProps) => <ErrorFallback {...fallbackProps} />}
+      component="CitationExporter"
+    >
       <Exporter {...props} />
-    </ErrorBoundary>
+    </AppErrorBoundary>
   );
 };
 

@@ -2,12 +2,12 @@ import { Spinner, Tab, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/rea
 
 import { useSettings } from '@/lib/useSettings';
 import { GetServerSideProps, NextPage } from 'next';
-import { Reducer, Suspense, useEffect, useReducer, useState } from 'react';
+import { Reducer, useEffect, useReducer, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { dehydrate, QueryClient, QueryErrorResetBoundary } from '@tanstack/react-query';
+import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { omit, pathOr } from 'ramda';
 import { composeNextGSSP } from '@/ssr-utils';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { isNotEmpty } from 'ramda-adjunct';
 import { logger } from '@/logger';
@@ -125,21 +125,16 @@ export const Page: NextPage = () => {
         />
       }
     >
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to load user settings',
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <ExportSettings onTabChange={setActiveTabIndex} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to load user settings',
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="ExportSettings"
+      >
+        <ExportSettings onTabChange={setActiveTabIndex} />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };

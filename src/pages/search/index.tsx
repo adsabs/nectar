@@ -73,9 +73,7 @@ import { useSettings } from '@/lib/useSettings';
 import { useSearchMode } from '@/lib/useSearchMode';
 import { getResultsSteps } from '@/components/NavBar';
 import { useShepherd } from 'react-shepherd';
-import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { handleBoundaryError } from '@/lib/errorHandler';
+import { AppErrorBoundary, FallbackProps } from '@/components/ErrorBoundary/ErrorBoundary';
 
 const YearHistogramSlider = dynamic<IYearHistogramSliderProps>(
   () =>
@@ -388,45 +386,31 @@ const SearchPage: NextPage = () => {
         </HideOnPrint>
         <Flex direction="row" gap={{ base: 0, lg: 10 }} width="full">
           {showFilters ? (
-            <QueryErrorResetBoundary>
-              {({ reset }) => (
-                <ErrorBoundary
-                  onReset={reset}
-                  onError={(error, errorInfo) =>
-                    handleBoundaryError(error, errorInfo, { component: 'SearchFacetFilters' })
-                  }
-                  fallbackRender={(props) => (
-                    <ErrorFallback {...props} label="Unable to load filters. Please try again." />
-                  )}
-                >
-                  <SearchFacetFilters
-                    onSearchFacetSubmission={handleSearchFacetSubmission}
-                    histogramContainerRef={histogramContainerRef}
-                  />
-                </ErrorBoundary>
-              )}
-            </QueryErrorResetBoundary>
+            <AppErrorBoundary
+              onErrorRender={(props) => <ErrorFallback {...props} label="Unable to load filters. Please try again." />}
+              component="SearchFacetFilters"
+            >
+              <SearchFacetFilters
+                onSearchFacetSubmission={handleSearchFacetSubmission}
+                histogramContainerRef={histogramContainerRef}
+              />
+            </AppErrorBoundary>
           ) : null}
           <Box width="full">
             {showListActions ? (
-              <QueryErrorResetBoundary>
-                {({ reset }) => (
-                  <ErrorBoundary
-                    onReset={reset}
-                    onError={(error, errorInfo) => handleBoundaryError(error, errorInfo, { component: 'ListActions' })}
-                    fallbackRender={(props) => (
-                      <ErrorFallback {...props} label="Unable to load actions. Please try again." />
-                    )}
-                  >
-                    <ListActions
-                      onSortChange={handleSortChange}
-                      onOpenAddToLibrary={handleOpenAddToLibrary}
-                      onOpenRemoveFromLibrary={handleOpenRemoveFromLibrary}
-                      isLoading={isLoading}
-                    />
-                  </ErrorBoundary>
+              <AppErrorBoundary
+                onErrorRender={(props) => (
+                  <ErrorFallback {...props} label="Unable to load actions. Please try again." />
                 )}
-              </QueryErrorResetBoundary>
+                component="ListActions"
+              >
+                <ListActions
+                  onSortChange={handleSortChange}
+                  onOpenAddToLibrary={handleOpenAddToLibrary}
+                  onOpenRemoveFromLibrary={handleOpenRemoveFromLibrary}
+                  isLoading={isLoading}
+                />
+              </AppErrorBoundary>
             ) : null}
             <VisuallyHidden as="h2" id="search-form-title">
               Search Results
@@ -452,26 +436,19 @@ const SearchPage: NextPage = () => {
 
                 {data && (
                   <>
-                    <QueryErrorResetBoundary>
-                      {({ reset }) => (
-                        <ErrorBoundary
-                          onReset={reset}
-                          onError={(error, errorInfo) =>
-                            handleBoundaryError(error, errorInfo, { component: 'SimpleResultList' })
-                          }
-                          fallbackRender={(props) => (
-                            <ErrorFallback {...props} label="Unable to display results. Please try again." />
-                          )}
-                        >
-                          <SimpleResultList
-                            docs={data.response.docs}
-                            indexStart={params.start}
-                            useNormCite={sort.startsWith('citation_count_norm')}
-                            measureRenderSpan
-                          />
-                        </ErrorBoundary>
+                    <AppErrorBoundary
+                      onErrorRender={(props) => (
+                        <ErrorFallback {...props} label="Unable to display results. Please try again." />
                       )}
-                    </QueryErrorResetBoundary>
+                      component="SimpleResultList"
+                    >
+                      <SimpleResultList
+                        docs={data.response.docs}
+                        indexStart={params.start}
+                        useNormCite={sort.startsWith('citation_count_norm')}
+                        measureRenderSpan
+                      />
+                    </AppErrorBoundary>
                     {!isPrint && (
                       <Pagination
                         numPerPage={storeNumPerPage}

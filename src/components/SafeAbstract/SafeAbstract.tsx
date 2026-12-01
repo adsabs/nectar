@@ -1,6 +1,6 @@
 import { Text, TextProps } from '@chakra-ui/react';
 import { MathJax } from 'better-react-mathjax';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { escapeMathHtml } from '@/utils/abstract/escape-math-html';
 
 export interface SafeAbstractProps extends Omit<TextProps, 'dangerouslySetInnerHTML'> {
@@ -23,9 +23,9 @@ export function SafeAbstract({ html, ...textProps }: SafeAbstractProps) {
   const processedHtml = escapeMathHtml(html);
 
   return (
-    <ErrorBoundary fallback={<RawFallback html={html} {...textProps} />}>
+    <AppErrorBoundary onErrorRender={() => <RawFallback html={html} {...textProps} />} component="SafeAbstract">
       <Text as={MathJax} dangerouslySetInnerHTML={{ __html: processedHtml }} {...textProps} />
-    </ErrorBoundary>
+    </AppErrorBoundary>
   );
 }
 

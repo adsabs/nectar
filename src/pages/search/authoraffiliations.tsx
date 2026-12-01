@@ -6,7 +6,7 @@ import { makeSearchParams, parseQueryFromUrl } from '@/utils/common/search';
 import { useRouter } from 'next/router';
 import { IADSApiSearchParams } from '@/api/search/types';
 import { APP_DEFAULTS } from '@/config';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 
 const AuthorAffiliationsPage: NextPage = () => {
   const router = useRouter();
@@ -28,9 +28,12 @@ const AuthorAffiliationsPage: NextPage = () => {
       />
 
       <Box as="section" maxW="container.xl" mt={0} mb="8" centerContent>
-        <ErrorBoundary FallbackComponent={AuthorAffiliationsErrorMessage}>
+        <AppErrorBoundary
+          onErrorRender={(fallbackProps) => <AuthorAffiliationsErrorMessage {...fallbackProps} />}
+          component="AuthorAffiliations"
+        >
           <AuthorAffiliations query={searchParams} w="full" maxW="container.lg" />
-        </ErrorBoundary>
+        </AppErrorBoundary>
       </Box>
     </>
   );

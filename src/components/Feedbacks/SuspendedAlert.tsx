@@ -1,4 +1,4 @@
-import { FallbackProps } from 'react-error-boundary';
+import type { FallbackProps } from '@/components/ErrorBoundary/ErrorBoundary';
 import { AxiosError } from 'axios';
 import {
   Alert,

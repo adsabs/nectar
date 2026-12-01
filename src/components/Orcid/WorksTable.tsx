@@ -21,7 +21,7 @@ import {
 } from '@chakra-ui/react';
 import { Select, SelectOption } from '@/components/Select';
 import { SimpleLink } from '@/components/SimpleLink';
-import { ReactElement, Suspense, useMemo, useState } from 'react';
+import { ReactElement, useMemo, useState } from 'react';
 import { Actions } from './Actions';
 import {
   createColumnHelper,
@@ -36,8 +36,7 @@ import { TriangleDownIcon, TriangleUpIcon } from '@chakra-ui/icons';
 import { isNilOrEmpty, isObject } from 'ramda-adjunct';
 import { BRAND_NAME_FULL, BRAND_NAME_SHORT, ORCID_ADS_SOURCE_NAME } from '@/config';
 import { formatAbsoluteDateTime, formatRelativeDate } from '@/utils/common/dates';
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { useOrcidProfile } from '@/lib/orcid/useOrcidProfile';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import DOMPurify from 'isomorphic-dompurify';
@@ -61,20 +60,15 @@ export const WorksTable = () => {
         in ORCiD with SciX
       </Text>
       <Text>Claims take up to 24 hours to be indexed in SciX</Text>
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            fallbackRender={getFallBackAlert({
-              label: 'There was an issue fetching your ORCiD profile, please try again.',
-            })}
-            onReset={reset}
-          >
-            <Suspense fallback={<TableSkeleton />}>
-              <DTable />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          label: 'There was an issue fetching your ORCiD profile, please try again.',
+        })}
+        onLoadingRender={() => <TableSkeleton />}
+        component="WorksTable"
+      >
+        <DTable />
+      </AppErrorBoundary>
     </Stack>
   );
 };

@@ -18,9 +18,9 @@ import {
   useToast,
 } from '@chakra-ui/react';
 
-import { Suspense, useRef } from 'react';
-import { QueryErrorResetBoundary, useQueryClient } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { SimpleCopyButton } from '@/components/CopyButton';
 import { SettingsLayout } from '@/components/Layout';
@@ -82,24 +82,19 @@ const ApiTokenPage = () => {
       {isError && (
         <StandardAlertMessage status="error" title="Unable to generate a token" description="Please try again" />
       )}
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to fetch personal API token',
-              mapErrorMessages: {
-                'invalid-token': 'There was a problem fetching your personal API token.  Please try again later.',
-              },
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <TokenArea onGenerate={onOpen} isLoading={isLoading} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to fetch personal API token',
+          mapErrorMessages: {
+            'invalid-token': 'There was a problem fetching your personal API token.  Please try again later.',
+          },
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="TokenArea"
+      >
+        <TokenArea onGenerate={onOpen} isLoading={isLoading} />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };
