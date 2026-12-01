@@ -11,6 +11,8 @@
 import { logger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
 import axios from 'axios';
+import { classifyError } from '@/lib/errors/classify';
+import type { ErrorKind } from '@/lib/errors/types';
 import { parseAPIError } from '@/utils/common/parseAPIError';
 
 /**
@@ -62,6 +64,7 @@ export interface StandardError {
   statusCode?: number;
   /** URL or endpoint where error occurred */
   url?: string;
+  kind: ErrorKind;
 }
 
 /**
@@ -137,6 +140,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
     timestamp,
     statusCode,
     url,
+    kind: classifyError(error).kind,
   };
 }
 
@@ -192,6 +196,7 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       ...tags,
       source: standardError.source,
       errorName: standardError.name,
+      errorKind: standardError.kind,
     }).forEach(([key, value]) => {
       scope.setTag(key, String(value));
     });
@@ -209,6 +214,8 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
 
     if (fingerprint) {
       scope.setFingerprint(fingerprint);
+    } else if (standardError.kind !== 'unknown') {
+      scope.setFingerprint([standardError.source, standardError.kind]);
     }
 
     if (standardError.originalError instanceof Error) {

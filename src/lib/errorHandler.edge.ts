@@ -7,6 +7,8 @@
 
 import { edgeLogger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
+import { classifyError } from '@/lib/errors/classify';
+import type { ErrorKind } from '@/lib/errors/types';
 
 /**
  * Error severity levels aligned with Sentry's levels
@@ -47,6 +49,7 @@ export interface StandardError {
   timestamp: number;
   statusCode?: number;
   url?: string;
+  kind: ErrorKind;
 }
 
 /**
@@ -104,6 +107,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
     timestamp,
     statusCode,
     url,
+    kind: classifyError(error).kind,
   };
 }
 
@@ -158,6 +162,7 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       ...tags,
       source: standardError.source,
       errorName: standardError.name,
+      errorKind: standardError.kind,
     }).forEach(([key, value]) => {
       scope.setTag(key, String(value));
     });
@@ -175,6 +180,8 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
 
     if (fingerprint) {
       scope.setFingerprint(fingerprint);
+    } else if (standardError.kind !== 'unknown') {
+      scope.setFingerprint([standardError.source, standardError.kind]);
     }
 
     if (standardError.originalError instanceof Error) {
