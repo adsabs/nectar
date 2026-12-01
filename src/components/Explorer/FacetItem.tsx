@@ -6,7 +6,7 @@ import { getSearchFacetParams } from '../SearchFacet/useGetFacetData';
 import { allRecordsQuery, makeDataGroupSearchLink, makeJournalSearchLink, searchFacetDefaultParams } from './helpers';
 import { kFormatNumber } from '@/utils/common/formatters';
 import { IADSApiSearchParams } from '@/api/search/types';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FeaturedPapers } from './FeaturedPapers';
 import { FacetFieldTable } from './FacetFieldTable';
 import { applyFiltersToQuery, parseTitleFromKey } from '../SearchFacet/helpers';
@@ -17,18 +17,22 @@ import { doctypeDetails, doctypeSearchParamsMap } from './doctype_data';
 import { dataDetails } from './data_data';
 import { bibgroupDetails } from './bibgroup_data';
 
-const databaseFacetIds = ['astrophysics', 'heliophysics', 'planetary', 'earthscience'];
+const databaseFacetIds = ['astronomy', 'physics', 'earthscience', 'general'];
 
 export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; facetKey: string }) => {
   const collection = explorerCollections[cid];
 
   const regex = /^[01]\/(.*)/;
 
-  const facet = regex.test(facetKey) ? parseTitleFromKey(facetKey) : facetKey;
-
   const databaseFacets = databaseFacetIds.map((id) => databases[id]);
 
+  const facet = regex.test(facetKey) ? parseTitleFromKey(facetKey) : facetKey;
+
   const [database, setDatabase] = useState<(typeof databaseFacetIds)[number] | null>(null);
+
+  const [secondaryDatabase, setSecondaryDatabase] = useState<(typeof databaseFacetIds)[number] | null>(null);
+
+  const selectedDatabase = secondaryDatabase ? secondaryDatabase : database;
 
   const facetDetails = useMemo(() => {
     return collection.id === 'doctype'
@@ -75,16 +79,16 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
 
     //  Optional database filter
     {
-      return database
+      return selectedDatabase
         ? (applyFiltersToQuery({
             query: { q } as IADSApiSearchParams,
-            values: [database],
+            values: [selectedDatabase],
             field: 'database',
             logic: 'or',
           }) as IADSApiSearchParams)
         : ({ q } as IADSApiSearchParams);
     }
-  }, [collection, facetKey, database]);
+  }, [collection, facetKey, selectedDatabase]);
 
   const handleSelectDatabase = (selected: (typeof databaseFacetIds)[number]) => {
     if (selected === database) {
@@ -93,6 +97,19 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
       setDatabase(selected);
     }
   };
+
+  const handleSelectSecondaryDatabase = (value: string) => {
+    if (secondaryDatabase === value) {
+      setSecondaryDatabase(null);
+    } else {
+      setSecondaryDatabase(value);
+    }
+  };
+
+  // clear secondry database selection when primary database changes
+  useEffect(() => {
+    setSecondaryDatabase(null);
+  }, [database]);
 
   if (facet) {
     return (
@@ -135,7 +152,7 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
 
         <Box as="section" w="full">
           <Heading as="h3" size="md" mb={2}>
-            Sub-Collections
+            Collections
           </Heading>
           <Flex gap={4} width="full" flexWrap="wrap">
             {databaseFacets.map((d) => (
@@ -147,11 +164,32 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
                     (db) => db.val === d.facetKey,
                   )?.count || 0
                 }
-                selected={d.id === database}
+                selected={d.facetKey === database}
                 onSelect={handleSelectDatabase}
               />
             ))}
           </Flex>
+          {database && databases[database]?.subset.length > 0 && (
+            <Flex width="full" flexWrap="wrap" gap={4} alignItems="center" my={4}>
+              <Text fontSize="lg" fontWeight="md">
+                {`${databases[database].label} > `}
+              </Text>
+              {databases[database].subset.map((subdb) => (
+                <SubFacetCard
+                  key={`disc-${databases[subdb].label}`}
+                  facet={databases[subdb]}
+                  recordCount={
+                    databaseFacetCountData?.[explorerCollections.database.facetField].buckets.find(
+                      (db) => db.val === databases[subdb].facetKey,
+                    )?.count || 0
+                  }
+                  selected={databases[subdb].facetKey === secondaryDatabase}
+                  onSelect={handleSelectSecondaryDatabase}
+                  useBackgroundImage={false}
+                />
+              ))}
+            </Flex>
+          )}
         </Box>
         <FeaturedPapers query={searchQueryParams} />
         <Flex direction="column">
