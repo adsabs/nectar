@@ -32,11 +32,10 @@ export const ERROR_KINDS = [
 
 export type ErrorKind = (typeof ERROR_KINDS)[number];
 
-export type FieldErrorKind =
-  | 'field-not-found'
-  | 'sort-field-not-found'
-  | 'cannot-sort-multivalued'
-  | 'docvalues-required-for-sort';
+export type FieldErrorKind = Extract<
+  ErrorKind,
+  'field-not-found' | 'sort-field-not-found' | 'cannot-sort-multivalued' | 'docvalues-required-for-sort'
+>;
 
 interface AppErrorBase {
   status?: number;
@@ -68,7 +67,7 @@ export type ErrorAction =
   | { type: 'contact-support'; href: string };
 
 export interface ErrorCopy {
-  title: string;
-  body: string;
-  action: ErrorAction | null;
+  readonly title: string;
+  readonly body: string;
+  readonly action: ErrorAction | null;
 }

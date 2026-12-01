@@ -16,7 +16,7 @@ const SEARCH_SYNTAX_COPY: ErrorCopy = {
   action: SEARCH_SYNTAX_HELP,
 };
 
-export const ERROR_COPY: Record<ErrorKind, ErrorCopy> = {
+export const ERROR_COPY: Readonly<Record<ErrorKind, ErrorCopy>> = {
   unknown: {
     title: 'Unexpected error',
     body: 'The request failed for an unknown reason. Retry the action; if it persists, contact support.',
@@ -145,7 +145,7 @@ function getFieldCopy(kind: FieldErrorKind, field: string | undefined): ErrorCop
 
 function getClientTimeoutCopy(timeoutMs: number | undefined): ErrorCopy {
   const base = ERROR_COPY['client-timeout'];
-  if (!timeoutMs) {
+  if (timeoutMs === undefined || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     return base;
   }
   const seconds = Math.round(timeoutMs / 1000);

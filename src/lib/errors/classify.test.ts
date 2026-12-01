@@ -1,0 +1,133 @@
+import { AxiosError } from 'axios';
+import { describe, expect, test } from 'vitest';
+
+import { classifyError } from './classify';
+
+const config = { timeout: 30000, url: '/v1/search/query' };
+
+const transportError = (code: string, message = 'request failed') =>
+  new AxiosError(message, code, config as AxiosError['config'], {});
+
+const httpError = (status: number, data: unknown = {}, message = 'Request failed') =>
+  new AxiosError(message, String(status), config as AxiosError['config'], {}, {
+    data,
+    status,
+    statusText: '',
+    headers: {},
+    config: config as AxiosError['config'],
+  } as AxiosError['response']);
+
+const solrBody = (msg: string, code = 400) => ({ error: { msg, code } });
+
+describe('classifyError transport failures (criterion 2)', () => {
+  test('a client timeout, a 408 and a 504 are three distinct kinds, none of them unknown', () => {
+    const kinds = [
+      classifyError(transportError(AxiosError.ECONNABORTED, 'timeout of 30000ms exceeded')).kind,
+      classifyError(httpError(408)).kind,
+      classifyError(httpError(504)).kind,
+    ];
+
+    expect(new Set(kinds).size).toBe(3);
+    expect(kinds).not.toContain('unknown');
+  });
+
+  test('ECONNABORTED with no response is a client timeout', () => {
+    const error = classifyError(transportError(AxiosError.ECONNABORTED, 'timeout of 30000ms exceeded'));
+
+    expect(error.kind).toBe('client-timeout');
+  });
+
+  test('ETIMEDOUT with no response is also a client timeout', () => {
+    expect(classifyError(transportError(AxiosError.ETIMEDOUT)).kind).toBe('client-timeout');
+  });
+
+  test('408 is a request timeout, distinct from a client timeout', () => {
+    expect(classifyError(httpError(408)).kind).toBe('request-timeout');
+  });
+
+  test('504 is a gateway timeout, distinct from a client timeout', () => {
+    expect(classifyError(httpError(504)).kind).toBe('gateway-timeout');
+  });
+
+  test('a network failure is not reported as a timeout', () => {
+    const error = classifyError(transportError(AxiosError.ERR_NETWORK, 'Network Error'));
+
+    expect(error.kind).toBe('network-error');
+  });
+
+  test('a cancellation is classified so it is never shown as a failure', () => {
+    expect(classifyError(transportError(AxiosError.ERR_CANCELED, 'canceled')).kind).toBe('canceled');
+  });
+
+  test('the client timeout carries the configured duration from the request config', () => {
+    const error = classifyError(transportError(AxiosError.ECONNABORTED, 'timeout of 30000ms exceeded'));
+
+    expect(error).toMatchObject({ kind: 'client-timeout', timeoutMs: 30000 });
+  });
+});
+
+describe('classifyError precedence (criterion 2)', () => {
+  test('a 504 whose body reads like a syntax error stays a gateway timeout', () => {
+    const error = classifyError(httpError(504, solrBody('org.apache.solr.search.SyntaxError: Cannot parse')));
+
+    expect(error.kind).toBe('gateway-timeout');
+  });
+
+  test('the response status outranks a conflicting Solr body code', () => {
+    const error = classifyError(httpError(503, solrBody('service down', 400)));
+
+    expect(error.kind).toBe('service-unavailable');
+  });
+
+  test('a specific range-syntax message is not swallowed by the generic syntax pattern', () => {
+    const error = classifyError(httpError(400, solrBody("SyntaxError: expected 'TO' in range query")));
+
+    expect(error.kind).toBe('bad-range-syntax');
+  });
+
+  test.each([
+    ["org.apache.solr.search.SyntaxError: Cannot parse 'a OR b': too many boolean clauses", 'too-many-boolean-clauses'],
+    ['org.apache.solr.search.SyntaxError: Local params must end with }', 'local-params-syntax'],
+    ["org.apache.solr.search.SyntaxError: Unknown query parser 'xyz'", 'unknown-query-parser'],
+    ['org.apache.solr.search.SyntaxError: Unknown function foo in FunctionQuery', 'undefined-function'],
+    ['org.apache.solr.search.SyntaxError: Invalid date string: 2020-13-45', 'invalid-date'],
+    ['org.apache.solr.search.SyntaxError: Invalid number: abc', 'invalid-number'],
+  ])('Solr wraps %s, and the specific kind still wins', (msg, expected) => {
+    expect(classifyError(httpError(400, solrBody(msg))).kind).toBe(expected);
+  });
+});
+
+describe('classifyError Solr bodies (criterion 2)', () => {
+  test('an undefined field is classified and the field name extracted', () => {
+    const error = classifyError(httpError(400, solrBody('undefined field bibcod')));
+
+    expect(error).toMatchObject({ kind: 'field-not-found', field: 'bibcod' });
+  });
+
+  test('a malformed Solr body does not throw and does not claim a false kind', () => {
+    const error = classifyError(httpError(400, { error: { msg: 42, code: 'nonsense' } }));
+
+    expect(error.kind).toBe('bad-request');
+  });
+
+  test('a rate limit keeps its own kind rather than a generic client error', () => {
+    expect(classifyError(httpError(429)).kind).toBe('too-many-requests');
+  });
+});
+
+describe('classifyError non-axios input (criterion 2)', () => {
+  test('a plain Error is unknown rather than a fabricated kind', () => {
+    expect(classifyError(new Error('boom')).kind).toBe('unknown');
+  });
+
+  test('null and undefined classify without throwing', () => {
+    expect(classifyError(null).kind).toBe('unknown');
+    expect(classifyError(undefined).kind).toBe('unknown');
+  });
+
+  test('the original message is preserved for diagnostics', () => {
+    const error = classifyError(transportError(AxiosError.ECONNABORTED, 'timeout of 30000ms exceeded'));
+
+    expect(error.originalMessage).toBe('timeout of 30000ms exceeded');
+  });
+});
