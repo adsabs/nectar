@@ -19,13 +19,18 @@ vi.mock('next/router', () => ({
 // modeRef is module-scoped. The vi.mock factory body cannot reference it (hoisting TDZ),
 // but useSearchMode is only called at render time, by which point it is initialized.
 const modeRef = { current: '' as string };
+const setSearchModeSpy = vi.fn();
 
 vi.mock('@/lib/useSearchMode', () => ({
   // React.useState-backed mock: calling the returned setter causes a re-render, matching
   // the reactive contract the real Zustand hook provides.
   useSearchMode: () => {
     const [mode, setMode] = React.useState(modeRef.current);
-    return [mode, setMode] as const;
+    const set = React.useCallback((next: string) => {
+      setSearchModeSpy(next);
+      setMode(next);
+    }, []);
+    return [mode, set] as const;
   },
 }));
 
@@ -41,10 +46,10 @@ describe('SearchModifierBar', () => {
     expect(getByRole('button')).toHaveTextContent('All relevant content');
   });
 
-  test('renders "ADS Compatibility mode" when ads_compat=1', () => {
+  test('renders "ADS compatibility mode" when ads_compat=1', () => {
     mockQuery[ADS_COMPAT_URL_PARAM] = '1';
     const { getByRole } = render(<SearchModifierBar />);
-    expect(getByRole('button')).toHaveTextContent('ADS Compatibility mode');
+    expect(getByRole('button')).toHaveTextContent('ADS compatibility mode');
   });
 
   test('shows "Search mode:" prefix in the button', () => {
@@ -62,14 +67,14 @@ describe('SearchModifierBar', () => {
     const { getByRole } = render(<SearchModifierBar />);
     await user.click(getByRole('button'));
     expect(getByRole('menuitem', { name: /All relevant content/ })).toBeInTheDocument();
-    expect(getByRole('menuitem', { name: /ADS Compatibility mode/ })).toBeInTheDocument();
+    expect(getByRole('menuitem', { name: /ADS compatibility mode/ })).toBeInTheDocument();
   });
 
   test('selecting ADS_COMPAT calls router.push with ads_compat=1 and shallow:true', async () => {
     const user = userEvent.setup();
     const { getByRole } = render(<SearchModifierBar />);
     await user.click(getByRole('button'));
-    await user.click(getByRole('menuitem', { name: /ADS Compatibility mode/ }));
+    await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ query: expect.objectContaining({ [ADS_COMPAT_URL_PARAM]: '1' }) }),
       undefined,
@@ -95,7 +100,7 @@ describe('SearchModifierBar', () => {
     const user = userEvent.setup();
     const { getByRole } = render(<SearchModifierBar onModeChange={onModeChange} />);
     await user.click(getByRole('button'));
-    await user.click(getByRole('menuitem', { name: /ADS Compatibility mode/ }));
+    await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
     expect(callOrder).toEqual(['onModeChange', 'push']);
     expect(onModeChange).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
   });
@@ -116,7 +121,7 @@ describe('SearchModifierBar', () => {
     const user = userEvent.setup();
     const { getByRole } = render(<SearchModifierBar />);
 
-    expect(getByRole('button')).toHaveTextContent('ADS Compatibility mode');
+    expect(getByRole('button')).toHaveTextContent('ADS compatibility mode');
 
     await user.click(getByRole('button'));
     await user.click(getByRole('menuitem', { name: /All relevant content/ }));
@@ -124,16 +129,37 @@ describe('SearchModifierBar', () => {
     expect(getByRole('button')).toHaveTextContent('All relevant content');
   });
 
-  test('shows "ADS Compatibility mode" immediately after selecting it when starting from All relevant content', async () => {
+  test('shows "ADS compatibility mode" immediately after selecting it when starting from All relevant content', async () => {
     const user = userEvent.setup();
     const { getByRole } = render(<SearchModifierBar />);
 
     expect(getByRole('button')).toHaveTextContent('All relevant content');
 
     await user.click(getByRole('button'));
-    await user.click(getByRole('menuitem', { name: /ADS Compatibility mode/ }));
+    await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
 
-    expect(getByRole('button')).toHaveTextContent('ADS Compatibility mode');
+    expect(getByRole('button')).toHaveTextContent('ADS compatibility mode');
+  });
+
+  describe('URL is authoritative for the stored mode (SCIX-948)', () => {
+    test('writes ADS_COMPAT to the store when ads_compat=1 arrives with no stored mode', () => {
+      mockQuery[ADS_COMPAT_URL_PARAM] = '1';
+      render(<SearchModifierBar />);
+      expect(setSearchModeSpy).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+    });
+
+    test('does not write to the store when ads_compat is absent', () => {
+      modeRef.current = SearchMode.ADS_COMPAT;
+      render(<SearchModifierBar />);
+      expect(setSearchModeSpy).not.toHaveBeenCalled();
+    });
+
+    test('does not rewrite the store when ads_compat=1 already matches the stored mode', () => {
+      mockQuery[ADS_COMPAT_URL_PARAM] = '1';
+      modeRef.current = SearchMode.ADS_COMPAT;
+      render(<SearchModifierBar />);
+      expect(setSearchModeSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('onNavigate prop', () => {
@@ -142,7 +168,7 @@ describe('SearchModifierBar', () => {
       const user = userEvent.setup();
       const { getByRole } = render(<SearchModifierBar onNavigate={onNavigate} />);
       await user.click(getByRole('button'));
-      await user.click(getByRole('menuitem', { name: /ADS Compatibility mode/ }));
+      await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
       expect(onNavigate).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
       expect(mockPush).not.toHaveBeenCalled();
     });
@@ -166,7 +192,7 @@ describe('SearchModifierBar', () => {
       const user = userEvent.setup();
       const { getByRole } = render(<SearchModifierBar onModeChange={onModeChange} onNavigate={onNavigate} />);
       await user.click(getByRole('button'));
-      await user.click(getByRole('menuitem', { name: /ADS Compatibility mode/ }));
+      await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
       expect(callOrder).toEqual(['onModeChange', 'onNavigate']);
     });
 
@@ -177,7 +203,7 @@ describe('SearchModifierBar', () => {
       const user = userEvent.setup();
       const { getByRole } = render(<SearchModifierBar onNavigate={onNavigate} />);
 
-      expect(getByRole('button')).toHaveTextContent('ADS Compatibility mode');
+      expect(getByRole('button')).toHaveTextContent('ADS compatibility mode');
 
       await user.click(getByRole('button'));
       await user.click(getByRole('menuitem', { name: /All relevant content/ }));

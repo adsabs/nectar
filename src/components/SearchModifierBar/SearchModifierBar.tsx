@@ -2,6 +2,7 @@ import { Box, BoxProps, Button, Circle, Menu, MenuButton, MenuItem, MenuList, Te
 import { ChevronDownIcon } from '@chakra-ui/icons';
 import { useRouter } from 'next/router';
 import { omit } from 'ramda';
+import { useEffect } from 'react';
 import { ADS_COMPAT_URL_PARAM, SEARCH_MODE_OPTIONS, SearchMode } from '@/utils/common/searchMode';
 import { useSearchMode } from '@/lib/useSearchMode';
 
@@ -18,6 +19,12 @@ export const SearchModifierBar = ({ onModeChange, onNavigate, isDisabled, ...box
   const currentMode =
     urlAdsCompat || storedMode === SearchMode.ADS_COMPAT ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT;
   const currentOption = SEARCH_MODE_OPTIONS.find((o) => o.mode === currentMode) ?? SEARCH_MODE_OPTIONS[0];
+
+  useEffect(() => {
+    if (urlAdsCompat && storedMode !== SearchMode.ADS_COMPAT) {
+      setStoredMode(SearchMode.ADS_COMPAT);
+    }
+  }, [urlAdsCompat, storedMode, setStoredMode]);
 
   const handleModeChange = (newMode: SearchMode) => {
     setStoredMode(newMode);
