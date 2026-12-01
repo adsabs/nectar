@@ -17,7 +17,7 @@ export const SEARCH_MODE_OPTIONS = [
   },
   {
     mode: SearchMode.ADS_COMPAT,
-    label: 'ADS Compatibility mode',
+    label: 'ADS compatibility mode',
     helperText: 'Search ADS-style astronomy and physics content, sorted by date.',
   },
 ] as const;
