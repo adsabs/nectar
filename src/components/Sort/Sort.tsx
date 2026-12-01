@@ -9,6 +9,7 @@ import { Fragment, MouseEventHandler, ReactElement, useCallback, useMemo } from 
 import { SimpleLinkDropdown } from '@/components/Dropdown';
 import { SearchQueryLink } from '@/components/SearchQueryLink';
 import { makeSearchParams, parseQueryFromUrl } from '@/utils/common/search';
+import { resolveSolrSortLabel } from '@/components/Sort/model';
 import { SolrSort, SolrSortField, SortDirection, SortField, SortType } from '@/api/models';
 
 export interface ISortProps<S extends SortType, F extends SortField> {
@@ -192,7 +193,7 @@ const NoJsSort = <F extends SortField>({ sortOptions }: { sortOptions: SortOptio
     <HStack spacing={0}>
       <SimpleLinkDropdown
         items={options}
-        label={sortOptions.find((o) => o.id === sortby).label}
+        label={sortOptions.find((o) => o.id === sortby)?.label ?? resolveSolrSortLabel(sortby)}
         minListWidth="300px"
         minLabelWidth="300px"
       />
