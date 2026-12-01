@@ -45,6 +45,7 @@ import { APP_DEFAULTS, BRAND_NAME_FULL } from '@/config';
 import { HideOnPrint } from '@/components/HideOnPrint';
 import { SearchBar } from '@/components/SearchBar';
 import { NumFound } from '@/components/NumFound';
+import { CompatModeBadge } from '@/components/CompatModeBadge';
 import { FacetFilters } from '@/components/SearchFacet/FacetFilters';
 import { ItemsSkeleton, ListActions, Pagination, SimpleResultList } from '@/components/ResultList';
 import { AddToRemoveFromLibraryModal } from '@/components/Libraries';
@@ -402,7 +403,10 @@ const SearchPage: NextPage = () => {
           <form method="get" action="/search" onSubmit={handleOnSubmit}>
             <Flex direction="column" width="full">
               <SearchBar isLoading={loading} showBackLinkAs="new_search" />
-              <NumFound count={data?.response?.numFound} isLoading={loading} />
+              <Flex align="center" wrap="wrap" gap={2}>
+                <NumFound count={data?.response?.numFound} isLoading={loading} />
+                <CompatModeBadge isCompatMode={urlAdsCompat === '1'} />
+              </Flex>
             </Flex>
             <FacetFilters mt="2" />
           </form>
