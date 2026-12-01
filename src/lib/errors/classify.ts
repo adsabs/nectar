@@ -1,11 +1,13 @@
-import type { AppError, ErrorKind, FieldErrorKind } from './types';
+import type { AppError, FieldErrorKind } from './types';
 
 interface AxiosLikeError {
-  isAxiosError: true;
+  isAxiosError?: unknown;
+  name?: unknown;
   code?: unknown;
   message?: unknown;
   config?: unknown;
   response?: unknown;
+  status?: unknown;
 }
 
 interface SolrErrorBody {
@@ -16,7 +18,21 @@ interface SolrErrorBody {
 
 const SOLR_SYNTAX_ERROR_METADATA = /org\.apache\.solr\.search\.SyntaxError|\bSyntaxError\b/i;
 
-const SOLR_PATTERNS: ReadonlyArray<{ re: RegExp; kind: ErrorKind }> = [
+type SolrPatternKind =
+  | FieldErrorKind
+  | 'bad-range-syntax'
+  | 'too-many-boolean-clauses'
+  | 'local-params-syntax'
+  | 'unknown-query-parser'
+  | 'undefined-function'
+  | 'invalid-date'
+  | 'invalid-number'
+  | 'invalid-boolean'
+  | 'param-out-of-range-or-missing'
+  | 'version-conflict'
+  | 'bad-query-syntax';
+
+const SOLR_PATTERNS: ReadonlyArray<{ re: RegExp; kind: SolrPatternKind }> = [
   { re: /\bundefined field\b/i, kind: 'field-not-found' },
   { re: /sort param field can'?t be found/i, kind: 'sort-field-not-found' },
   { re: /can(?: ?not|'?t) sort on (?:a )?multi(?:-|\s*)valued field/i, kind: 'cannot-sort-multivalued' },
@@ -48,7 +64,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isAxiosLikeError(error: unknown): error is AxiosLikeError {
-  return isRecord(error) && error.isAxiosError === true;
+  return isRecord(error) && (error.isAxiosError === true || error.name === 'AxiosError');
 }
 
 function readMessageSafely(error: unknown): string | undefined {
@@ -88,7 +104,7 @@ function pickField(msg: string): string | undefined {
   return match?.[1]?.replace(/["']/g, '');
 }
 
-function isFieldErrorKind(kind: ErrorKind): kind is FieldErrorKind {
+function isFieldErrorKind(kind: SolrPatternKind): kind is FieldErrorKind {
   return (
     kind === 'field-not-found' ||
     kind === 'sort-field-not-found' ||
@@ -97,7 +113,7 @@ function isFieldErrorKind(kind: ErrorKind): kind is FieldErrorKind {
   );
 }
 
-function buildSolrAppError(kind: ErrorKind, msg: string, status: number): AppError {
+function buildSolrAppError(kind: SolrPatternKind, msg: string, status: number | undefined): AppError {
   if (isFieldErrorKind(kind)) {
     return { kind, field: pickField(msg), status, originalMessage: msg };
   }
@@ -127,7 +143,7 @@ function hasSyntaxErrorMetadata(metadata: unknown): boolean {
   return metadata.some((entry) => typeof entry === 'string' && SOLR_SYNTAX_ERROR_METADATA.test(entry));
 }
 
-function classifySolrBody(response: Record<string, unknown>, status: number): AppError | undefined {
+function classifySolrBody(response: Record<string, unknown>, status: number | undefined): AppError | undefined {
   const body = getSolrErrorBody(response);
   if (!body) {
     return undefined;
@@ -187,6 +203,12 @@ function mapHttpStatus(status: number): GenericHttpKind | undefined {
   }
 }
 
+function classifyStatusOnly(error: AxiosLikeError, status: number): AppError {
+  const originalMessage = readString(error.message);
+  const kind = mapAuthoritativeStatus(status) ?? mapHttpStatus(status) ?? 'unknown';
+  return { kind, status, originalMessage };
+}
+
 function classifyTransport(error: AxiosLikeError): AppError {
   const originalMessage = readString(error.message);
   const code = readString(error.code);
@@ -203,11 +225,9 @@ function classifyResponse(error: AxiosLikeError, response: Record<string, unknow
   if (authoritativeKind) {
     return { kind: authoritativeKind, status, originalMessage };
   }
-  if (status === 400 || status === 500) {
-    const solrError = classifySolrBody(response, status);
-    if (solrError) {
-      return solrError;
-    }
+  const solrError = classifySolrBody(response, status);
+  if (solrError) {
+    return solrError;
   }
   const genericKind = status !== undefined ? mapHttpStatus(status) : undefined;
   return { kind: genericKind ?? 'unknown', status, originalMessage };
@@ -221,8 +241,12 @@ export function classifyError(error: unknown): AppError {
     return { kind: 'canceled', originalMessage: readString(error.message) };
   }
   const response = getResponse(error);
-  if (!response) {
-    return classifyTransport(error);
+  if (response) {
+    return classifyResponse(error, response);
   }
-  return classifyResponse(error, response);
+  const serializedStatus = readNumber(error.status);
+  if (serializedStatus !== undefined) {
+    return classifyStatusOnly(error, serializedStatus);
+  }
+  return classifyTransport(error);
 }

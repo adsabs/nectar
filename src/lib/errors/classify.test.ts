@@ -74,9 +74,41 @@ describe('classifyError precedence (criterion 2)', () => {
   });
 
   test('the response status outranks a conflicting Solr body code', () => {
-    const error = classifyError(httpError(503, solrBody('service down', 400)));
+    const error = classifyError(httpError(400, solrBody('an unrecognized backend complaint', 503)));
 
-    expect(error.kind).toBe('service-unavailable');
+    expect(error.kind).toBe('bad-request');
+  });
+
+  test('a version conflict is classified from its body even though 409 maps generically', () => {
+    const error = classifyError(httpError(409, solrBody('version conflict for doc X expected=1 actual=2', 409)));
+
+    expect(error.kind).toBe('version-conflict');
+  });
+
+  test('an unrecognized body on 409 still falls back to the generic conflict kind', () => {
+    expect(classifyError(httpError(409, solrBody('something else entirely', 409))).kind).toBe('conflict');
+  });
+});
+
+describe('classifyError across a serialization boundary (criterion 2)', () => {
+  test('an axios error that has been through JSON still classifies', () => {
+    const serialized: unknown = JSON.parse(JSON.stringify(httpError(504)));
+
+    expect(classifyError(serialized).kind).toBe('gateway-timeout');
+  });
+
+  test('a serialized client timeout is not downgraded to unknown', () => {
+    const serialized: unknown = JSON.parse(
+      JSON.stringify(transportError(AxiosError.ECONNABORTED, 'timeout of 30000ms exceeded')),
+    );
+
+    expect(classifyError(serialized).kind).toBe('client-timeout');
+  });
+
+  test('a serialized plain Error is not mistaken for an axios error', () => {
+    const serialized: unknown = JSON.parse(JSON.stringify({ name: 'Error', message: 'boom', status: 504 }));
+
+    expect(classifyError(serialized).kind).toBe('unknown');
   });
 
   test('a specific range-syntax message is not swallowed by the generic syntax pattern', () => {
