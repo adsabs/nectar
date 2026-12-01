@@ -1,10 +1,11 @@
 import { MockedRequest } from 'msw';
-import { beforeEach, expect, Mock, test, TestContext } from 'vitest';
+import { AxiosError } from 'axios';
+import { beforeEach, describe, expect, Mock, test, TestContext } from 'vitest';
 import { QueryFunctionContext, QueryKey } from '@tanstack/react-query';
 import api from '@/api/api';
 import { ApiTargets } from '@/api/models';
 import { createServerListenerMocks } from '@/test-utils';
-import { fetchSearch, SEARCH_NAMESPACES, searchKeys } from '@/api/search/search';
+import { fetchSearch, SEARCH_NAMESPACES, searchKeys, shouldRetrySearch } from '@/api/search/search';
 
 const mockUserData = {
   username: 'anonymous@ads',
@@ -85,4 +86,59 @@ test('an untrusted ui_tag in the params is dropped, not forwarded to Solr', asyn
 
   const [request] = requestsTo(onReq, ApiTargets.SEARCH);
   expect(request.url.searchParams.get('ui_tag')).toBeNull();
+});
+
+describe('shouldRetrySearch (criterion 5)', () => {
+  const config = { timeout: 30000, url: '/v1/search/query' } as AxiosError['config'];
+
+  const transport = (code: string) => new AxiosError('request failed', code, config, {});
+
+  const withStatus = (status: number) =>
+    new AxiosError('Request failed', String(status), config, {}, {
+      data: {},
+      status,
+      statusText: '',
+      headers: {},
+      config,
+    } as AxiosError['response']);
+
+  test('a request that got no response is not retried, so the user waits one timeout not two', () => {
+    expect(shouldRetrySearch(0, transport(AxiosError.ECONNABORTED))).toBe(false);
+  });
+
+  test('a network failure with no response is not retried either', () => {
+    expect(shouldRetrySearch(0, transport(AxiosError.ERR_NETWORK))).toBe(false);
+  });
+
+  test('a cancelled request is not retried', () => {
+    expect(shouldRetrySearch(0, transport(AxiosError.ERR_CANCELED))).toBe(false);
+  });
+
+  test('a genuine server error is still retried once', () => {
+    expect(shouldRetrySearch(0, withStatus(500))).toBe(true);
+  });
+
+  test('it still gives up after the first retry', () => {
+    expect(shouldRetrySearch(1, withStatus(500))).toBe(false);
+  });
+
+  test('a request timeout is not retried, so 408 costs one window not two', () => {
+    expect(shouldRetrySearch(0, withStatus(408))).toBe(false);
+  });
+
+  test('a gateway timeout is not retried, so 504 costs one window not two', () => {
+    expect(shouldRetrySearch(0, withStatus(504))).toBe(false);
+  });
+
+  test('a bad request is still not retried', () => {
+    expect(shouldRetrySearch(0, withStatus(400))).toBe(false);
+  });
+
+  test('a rate limit is still not retried, so the daily quota is not burned', () => {
+    expect(shouldRetrySearch(0, withStatus(429))).toBe(false);
+  });
+
+  test('a non-axios error is not retried', () => {
+    expect(shouldRetrySearch(0, new Error('boom'))).toBe(false);
+  });
 });

@@ -103,6 +103,16 @@ export const searchKeys = {
 const omitParams = (query: IADSApiSearchParams) =>
   omit<IADSApiSearchParams, string>(['fl', 'p'], query) as IADSApiSearchParams;
 
+const NON_RETRYABLE_SEARCH_STATUSES: ReadonlySet<number> = new Set([400, 408, 504, RATE_LIMIT_STATUS]);
+
+export const shouldRetrySearch = (failCount: number, error: unknown): boolean => {
+  if (failCount >= 1 || !axios.isAxiosError(error)) {
+    return false;
+  }
+  const status = error.response?.status;
+  return typeof status === 'number' && !NON_RETRYABLE_SEARCH_STATUSES.has(status);
+};
+
 /**
  * Generic search hook.
  * Default returns the Solr `response` block; override via `options.select`.
@@ -131,11 +141,7 @@ export function useSearch<TData = IADSApiSearchResponse['response']>(
     select,
     // Don't retry 429s: a retry just burns another request against the daily
     // upstream quota and delays the inline rate-limit message.
-    retry: (failCount, error) =>
-      failCount < 1 &&
-      axios.isAxiosError(error) &&
-      error.response?.status !== 400 &&
-      error.response?.status !== RATE_LIMIT_STATUS,
+    retry: shouldRetrySearch,
     ...(queryOptions as Omit<
       UseQueryOptions<IADSApiSearchResponse, ErrorType, TData>,
       'queryKey' | 'queryFn' | 'select'
