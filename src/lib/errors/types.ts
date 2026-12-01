@@ -28,6 +28,7 @@ export const ERROR_KINDS = [
   'gateway-timeout',
   'network-error',
   'canceled',
+  'render-crash',
 ] as const;
 
 export type ErrorKind = (typeof ERROR_KINDS)[number];

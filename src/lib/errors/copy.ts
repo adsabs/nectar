@@ -122,6 +122,11 @@ export const ERROR_COPY: Readonly<Record<ErrorKind, ErrorCopy>> = {
     body: 'The request was canceled before it completed. No action is needed.',
     action: null,
   },
+  'render-crash': {
+    title: 'This page could not be displayed',
+    body: 'An unexpected error prevented this page from rendering. Return to the homepage and try again.',
+    action: { type: 'navigate', href: '/', label: 'Go to the homepage' },
+  },
 };
 
 const FIELD_BODY_WITH_FIELD: Record<FieldErrorKind, (field: string) => string> = {
@@ -192,6 +197,7 @@ export function getErrorCopy(error: AppError): ErrorCopy {
     case 'gateway-timeout':
     case 'network-error':
     case 'canceled':
+    case 'render-crash':
       return ERROR_COPY[error.kind];
     default:
       return assertNeverErrorKind(error);

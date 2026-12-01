@@ -1,7 +1,5 @@
-import { FunctionComponent, ReactNode, Suspense } from 'react';
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
-import { handleBoundaryError } from '@/lib/errorHandler';
+import { FunctionComponent, ReactNode } from 'react';
+import { AppErrorBoundary, FallbackProps } from '@/components/ErrorBoundary/ErrorBoundary';
 
 interface IWithErrorBoundaryProps {
   onReset?: () => void;
@@ -14,25 +12,12 @@ export const withErrorBoundary =
   // eslint-disable-next-line react/display-name
   (props: TProps) =>
     (
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={() => {
-              options?.onReset?.();
-              reset();
-            }}
-            onError={(error, errorInfo) => {
-              // Use global error handler to log and report to Sentry
-              handleBoundaryError(error, errorInfo, {
-                component: WrappedComponent.displayName || WrappedComponent.name,
-              });
-            }}
-            fallbackRender={options.onErrorRender}
-          >
-            <Suspense fallback={options.onLoadingRender()}>
-              <WrappedComponent {...props} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <AppErrorBoundary
+        onReset={options.onReset}
+        onErrorRender={options.onErrorRender}
+        onLoadingRender={options.onLoadingRender}
+        component={WrappedComponent.displayName || WrappedComponent.name}
+      >
+        <WrappedComponent {...props} />
+      </AppErrorBoundary>
     );

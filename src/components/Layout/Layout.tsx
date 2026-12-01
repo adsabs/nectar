@@ -1,11 +1,12 @@
 import { Container, Flex, useMediaQuery } from '@chakra-ui/react';
 import { SkipNavLink } from '@chakra-ui/skip-nav';
 import { useRouter } from 'next/router';
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 import { Footer } from '../Footer';
 import { NavBar } from '../NavBar';
 import dynamic from 'next/dynamic';
 
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { Notification } from '@/components/Notification';
 import Head from 'next/head';
 import { Favicons } from '@/components/Favicons/Favicons';
@@ -24,7 +25,7 @@ const LandingTabs = dynamic(
 );
 
 const LANDING_PAGES = ['/', '/classic-form', '/paper-form'];
-export const Layout: FC = ({ children }) => {
+export const Layout: FC<{ children: ReactNode }> = ({ children }) => {
   const router = useRouter();
 
   const isLandingPage = LANDING_PAGES.includes(router.pathname);
@@ -45,7 +46,7 @@ export const Layout: FC = ({ children }) => {
       <main>
         {isLandingPage && <LandingTabs />}
         <Container maxW={isLandingPage ? 'container.md' : 'container.xl'} id="main-content">
-          {children}
+          <AppErrorBoundary component="Layout">{children}</AppErrorBoundary>
         </Container>
       </main>
       {isPrint ? null : <Footer />}
