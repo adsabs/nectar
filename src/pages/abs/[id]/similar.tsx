@@ -13,7 +13,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const SimilarPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const SimilarPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
   const id = router.query.id as string;
   const pageIndex = router.query.p ? parseInt(router.query.p as string) - 1 : 0;
@@ -47,6 +47,7 @@ const SimilarPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
       label="Similar Papers"
       titleDescription="Papers similar to"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {(doc) => (
         <>

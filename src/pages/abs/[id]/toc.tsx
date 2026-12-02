@@ -13,7 +13,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const VolumePage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const VolumePage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
   const id = router.query.id as string;
 
@@ -42,6 +42,7 @@ const VolumePage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
       label="Volume Content"
       titleDescription="Papers in the same volume as"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {(doc) => (
         <>

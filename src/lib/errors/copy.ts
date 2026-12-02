@@ -78,13 +78,13 @@ export const ERROR_COPY: Readonly<Record<ErrorKind, ErrorCopy>> = {
     action: CONTACT_SUPPORT,
   },
   'server-error': {
-    title: 'Search service error',
-    body: 'The search backend encountered an internal error. Retry in a moment; if it keeps failing, contact support.',
+    title: 'Server error',
+    body: 'The server encountered an internal error. Retry in a moment; if it keeps failing, contact support.',
     action: RETRY,
   },
   'service-unavailable': {
-    title: 'Search service unavailable',
-    body: 'The search backend is temporarily unavailable. Retry in a moment; if it keeps failing, contact support.',
+    title: 'Service unavailable',
+    body: 'The service is temporarily unavailable. Retry in a moment; if it keeps failing, contact support.',
     action: RETRY,
   },
   conflict: {

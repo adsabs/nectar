@@ -109,6 +109,9 @@ export const shouldRetrySearch = (failCount: number, error: unknown): boolean =>
   if (failCount >= 1 || !axios.isAxiosError(error)) {
     return false;
   }
+  if (error.code === 'ERR_NETWORK') {
+    return true;
+  }
   const status = error.response?.status;
   return typeof status === 'number' && !NON_RETRYABLE_SEARCH_STATUSES.has(status);
 };

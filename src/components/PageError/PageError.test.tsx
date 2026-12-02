@@ -49,12 +49,17 @@ describe('PageError (criterion 8)', () => {
 });
 
 describe('pageError has no orphan producers (criterion 8)', () => {
-  test('every page that composes SSR props can render a page error', () => {
-    const gsspPages = ripgrep('composeNextGSSP', '!*.test.*').filter((file) => file.startsWith('pages/'));
-    const readers = ripgrep('PageError', '!*.test.*').filter((file) => file.startsWith('pages/'));
+  test('every page that composes SSR props either renders or forwards its page error', () => {
+    const gsspPages = ripgrep('composeNextGSSP|createAbsGetServerSideProps', '!*.test.*').filter((file) =>
+      file.startsWith('pages/'),
+    );
+    const rendersItself = ripgrep('<PageError', '!*.test.*');
+    const forwardsIt = ripgrep('pageError=\\{pageError\\}', '!*.test.*');
+    const derivesCopy = ripgrep('getPageErrorCopy\\(pageError\\)', '!*.test.*');
+    const consumers = new Set([...rendersItself, ...forwardsIt, ...derivesCopy]);
 
-    expect(gsspPages.length).toBeGreaterThan(10);
-    expect(gsspPages.filter((page) => !readers.includes(page))).toEqual([]);
+    expect(gsspPages.length).toBeGreaterThan(20);
+    expect(gsspPages.filter((page) => !consumers.has(page))).toEqual([]);
   });
 
   test('no producer still ships a bare parseAPIError string as pageError', () => {

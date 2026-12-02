@@ -53,7 +53,7 @@ const safeDecode = (value?: string) => {
   }
 };
 
-const AbstractPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, isAuthenticated }) => {
+const AbstractPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, isAuthenticated, pageError }) => {
   const router = useRouter();
   const { doc, state } = useAbsRecordState({ ssr, queryId, initialDoc });
   useTrackAbstractView(doc);
@@ -80,6 +80,7 @@ const AbstractPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, isAuth
       label="Abstract"
       titleDescription={''}
       onFeedback={handleFeedback}
+      pageError={pageError}
     >
       {(doc) => {
         const metadata: IAbstractMetadata = {

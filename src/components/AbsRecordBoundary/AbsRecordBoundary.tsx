@@ -1,10 +1,12 @@
 import { ReactNode } from 'react';
 
 import { AbsLayout } from '@/components/Layout/AbsLayout';
+import { PageError } from '@/components/PageError/PageError';
 import { RecordNotFound } from '@/components/RecordNotFound';
 import { ServiceUnavailable } from '@/components/ServiceUnavailable';
 import { IDocsEntity } from '@/api/search/types';
 import { AbsRecordUIState } from '@/lib/abs/absRecordState';
+import { PageError as PageErrorShape } from '@/lib/errors/pageError';
 import { AbsRecordSkeleton } from './AbsRecordSkeleton';
 
 type AbsRecordBoundaryProps = {
@@ -13,6 +15,7 @@ type AbsRecordBoundaryProps = {
   label: string;
   titleDescription: string;
   onFeedback?: () => void;
+  pageError?: PageErrorShape;
   children: (doc: IDocsEntity) => ReactNode;
 };
 
@@ -25,12 +28,14 @@ export const AbsRecordBoundary = ({
   label,
   titleDescription,
   onFeedback,
+  pageError,
   children,
 }: AbsRecordBoundaryProps) => {
   const doc = state.kind === 'content' ? state.doc : undefined;
 
   return (
     <AbsLayout doc={doc} titleDescription={titleDescription} label={label}>
+      <PageError error={pageError} />
       {state.kind === 'content' ? (
         children(state.doc)
       ) : state.kind === 'loading' ? (

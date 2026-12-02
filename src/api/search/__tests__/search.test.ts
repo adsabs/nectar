@@ -102,12 +102,17 @@ describe('shouldRetrySearch (criterion 5)', () => {
       config,
     } as AxiosError['response']);
 
-  test('a request that got no response is not retried, so the user waits one timeout not two', () => {
+  test('a timed-out request is not retried, so the user waits one timeout not two', () => {
     expect(shouldRetrySearch(0, transport(AxiosError.ECONNABORTED))).toBe(false);
+    expect(shouldRetrySearch(0, transport(AxiosError.ETIMEDOUT))).toBe(false);
   });
 
-  test('a network failure with no response is not retried either', () => {
-    expect(shouldRetrySearch(0, transport(AxiosError.ERR_NETWORK))).toBe(false);
+  test('a transient network failure IS retried once, since a blip may clear', () => {
+    expect(shouldRetrySearch(0, transport(AxiosError.ERR_NETWORK))).toBe(true);
+  });
+
+  test('a network failure is not retried past the cap', () => {
+    expect(shouldRetrySearch(1, transport(AxiosError.ERR_NETWORK))).toBe(false);
   });
 
   test('a cancelled request is not retried', () => {

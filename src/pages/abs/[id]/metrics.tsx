@@ -8,7 +8,6 @@ import { useGetMetrics } from '@/api/metrics/metrics';
 import { createAbsGetServerSideProps } from '@/lib/serverside/absCanonicalization';
 import { feedbackItems } from '@/components/NavBar';
 import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
-import { PageError } from '@/components/PageError/PageError';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
@@ -34,35 +33,33 @@ const MetricsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageErr
   };
 
   return (
-    <>
-      <PageError error={pageError} />
-      <AbsRecordBoundary
-        state={state}
-        recordId={id}
-        label="Metrics"
-        titleDescription="Metrics for"
-        onFeedback={handleMissingRecordFeedback}
-      >
-        {() => (
-          <>
-            {isError && (
-              <Box mt={5} fontSize="xl">
-                Unable to fetch metrics
-              </Box>
-            )}
-            {!isError && !isLoading && !hasCitations && !hasReads ? (
-              <Box mt={5} fontSize="xl">
-                No metrics data
-              </Box>
-            ) : (
-              <>
-                {isLoading ? <LoadingMessage message="Loading" /> : <MetricsPane metrics={metrics} isAbstract={true} />}{' '}
-              </>
-            )}
-          </>
-        )}
-      </AbsRecordBoundary>
-    </>
+    <AbsRecordBoundary
+      state={state}
+      recordId={id}
+      label="Metrics"
+      titleDescription="Metrics for"
+      onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
+    >
+      {() => (
+        <>
+          {isError && (
+            <Box mt={5} fontSize="xl">
+              Unable to fetch metrics
+            </Box>
+          )}
+          {!isError && !isLoading && !hasCitations && !hasReads ? (
+            <Box mt={5} fontSize="xl">
+              No metrics data
+            </Box>
+          ) : (
+            <>
+              {isLoading ? <LoadingMessage message="Loading" /> : <MetricsPane metrics={metrics} isAbstract={true} />}{' '}
+            </>
+          )}
+        </>
+      )}
+    </AbsRecordBoundary>
   );
 };
 

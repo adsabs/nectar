@@ -13,7 +13,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const CreditsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const CreditsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
   const id = router.query.id as string;
   const pageIndex = router.query.p ? parseInt(router.query.p as string) - 1 : 0;
@@ -54,6 +54,7 @@ const CreditsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
       label="Credits"
       titleDescription="Papers that credited"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {(doc) => (
         <>

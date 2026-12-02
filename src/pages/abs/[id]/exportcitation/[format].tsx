@@ -15,7 +15,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const ExportCitationPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const ExportCitationPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
 
   const { formatOptions } = useExportFormats();
@@ -68,6 +68,7 @@ const ExportCitationPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }
       label="Export Citations"
       titleDescription="Export citation for"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {(doc) => (
         <Box pt="1">

@@ -8,6 +8,8 @@ import { AbsRecordBoundary } from './AbsRecordBoundary';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 import { AbsSSRResult } from '@/lib/abs/absRecordState';
 import { IDocsEntity } from '@/api/search/types';
+import { ERROR_COPY } from '@/lib/errors/copy';
+import type { PageError as PageErrorShape } from '@/lib/errors/pageError';
 
 type QueryResult = {
   data?: { docs: IDocsEntity[]; numFound?: number };
@@ -75,14 +77,16 @@ const Harness = ({
   ssr,
   initialDoc = null,
   queryId = 'BIB',
+  pageError,
 }: {
   ssr?: AbsSSRResult;
   initialDoc?: IDocsEntity | null;
   queryId?: string;
+  pageError?: PageErrorShape;
 }) => {
   const { state } = useAbsRecordState({ ssr, queryId, initialDoc });
   return (
-    <AbsRecordBoundary state={state} recordId={queryId} label="Abstract" titleDescription="">
+    <AbsRecordBoundary state={state} recordId={queryId} label="Abstract" titleDescription="" pageError={pageError}>
       {(d) => <div data-testid="content">{d.bibcode}</div>}
     </AbsRecordBoundary>
   );
@@ -200,5 +204,28 @@ describe('AbsRecordBoundary + useAbsRecordState', () => {
       await waitFor(() => expect(screen.getByTestId('content')).toBeInTheDocument(), { timeout: 4_000 });
       expect(screen.queryByTestId('abs-record-skeleton')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('AbsRecordBoundary renders an SSR page error for every abs page (criterion 8)', () => {
+  const renderHarness = (ui: Parameters<typeof render>[0]) =>
+    render(ui, { wrapper: withQueryClient(createProdQueryClient()) });
+
+  test('a forwarded pageError renders classified copy alongside the record', () => {
+    setQuery({ data: { docs: [doc] }, isLoading: false, isFetching: false, isError: false });
+    renderHarness(
+      <Harness ssr={{ outcome: 'found' }} initialDoc={doc} pageError={{ kind: 'gateway-timeout', status: 504 }} />,
+    );
+
+    expect(screen.getByText(ERROR_COPY['gateway-timeout'].body)).toBeInTheDocument();
+    expect(screen.getByTestId('content')).toHaveTextContent('2024ApJ...1..1X');
+  });
+
+  test('no error surface appears when gssp succeeded', () => {
+    setQuery({ data: { docs: [doc] }, isLoading: false, isFetching: false, isError: false });
+    renderHarness(<Harness ssr={{ outcome: 'found' }} initialDoc={doc} />);
+
+    expect(screen.queryByText(ERROR_COPY['gateway-timeout'].body)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

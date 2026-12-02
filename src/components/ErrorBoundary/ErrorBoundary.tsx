@@ -13,6 +13,7 @@ import {
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { handleBoundaryError } from '@/lib/errorHandler';
+import { classifyError } from '@/lib/errors/classify';
 import { getErrorCopy } from '@/lib/errors/copy';
 import { SimpleLink } from '@/components/SimpleLink';
 
@@ -75,7 +76,7 @@ export const AppErrorBoundary = ({
           reset();
         }}
         onError={(error, errorInfo) => {
-          if (reportToSentry) {
+          if (reportToSentry && classifyError(error).kind === 'unknown') {
             handleBoundaryError(error, errorInfo, { ...context, component });
           }
         }}

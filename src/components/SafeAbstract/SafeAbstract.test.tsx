@@ -3,6 +3,13 @@ import { type ReactNode } from 'react';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SafeAbstract } from './SafeAbstract';
 
+const handlerMocks = vi.hoisted(() => ({ handleBoundaryError: vi.fn() }));
+
+vi.mock('@/lib/errorHandler', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/errorHandler')>();
+  return { ...actual, handleBoundaryError: handlerMocks.handleBoundaryError };
+});
+
 // Configurable mock - can be set to throw for error testing
 let shouldMathJaxThrow = false;
 
@@ -67,5 +74,14 @@ describe('SafeAbstract error handling', () => {
     expect(screen.getByText('Some math here')).toBeInTheDocument();
     // Fallback has italic styling and title attribute
     expect(screen.getByTitle('Math rendering unavailable')).toBeInTheDocument();
+  });
+
+  test('does not report to Sentry, because the raw-text fallback is the designed behavior', () => {
+    handlerMocks.handleBoundaryError.mockClear();
+
+    render(<SafeAbstract html="Some <em>math</em> here" />);
+
+    expect(screen.getByTitle('Math rendering unavailable')).toBeInTheDocument();
+    expect(handlerMocks.handleBoundaryError).not.toHaveBeenCalled();
   });
 });

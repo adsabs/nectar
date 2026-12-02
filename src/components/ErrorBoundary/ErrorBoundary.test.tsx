@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { render, screen } from '@/test-utils';
@@ -85,5 +86,50 @@ describe('AppErrorBoundary diagnostic context (criterion 7)', () => {
     );
 
     expect(screen.getByText('bespoke fallback')).toBeInTheDocument();
+  });
+});
+
+const Explodes = ({ error }: { error: unknown }) => {
+  throw error;
+};
+
+const axiosFailure = () =>
+  new AxiosError('Request failed', '500', {} as AxiosError['config'], {}, {
+    data: {},
+    status: 500,
+    statusText: '',
+    headers: {},
+    config: {} as AxiosError['config'],
+  } as AxiosError['response']);
+
+describe('AppErrorBoundary does not duplicate what the query layer already reported', () => {
+  test('a genuine render crash is reported', () => {
+    render(
+      <AppErrorBoundary component="Thing">
+        <Boom />
+      </AppErrorBoundary>,
+    );
+
+    expect(mocks.handleBoundaryError).toHaveBeenCalledTimes(1);
+  });
+
+  test('an axios failure is not reported, because QueryCache.onError already did', () => {
+    render(
+      <AppErrorBoundary component="Thing">
+        <Explodes error={axiosFailure()} />
+      </AppErrorBoundary>,
+    );
+
+    expect(mocks.handleBoundaryError).not.toHaveBeenCalled();
+  });
+
+  test('the fallback still renders for an axios failure, even though nothing is reported', () => {
+    render(
+      <AppErrorBoundary component="Thing" onErrorRender={() => <p>fallback shown</p>}>
+        <Explodes error={axiosFailure()} />
+      </AppErrorBoundary>,
+    );
+
+    expect(screen.getByText('fallback shown')).toBeInTheDocument();
   });
 });
