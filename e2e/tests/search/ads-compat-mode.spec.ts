@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures/nectar.fixture';
+import { SearchResultsPage } from '../../pages/search-results.page';
 import { stubSearchResults } from '../../fixtures/search-results';
 import {
   ADS_COMPAT_FQ_DATABASE,
@@ -21,6 +22,12 @@ const VIEWPORTS = [
 
 const expectPageParam = async (page: Page, expectedPage: string): Promise<void> => {
   await expect.poll(() => new URL(page.url()).searchParams.get('p'), { timeout: 15_000 }).toBe(expectedPage);
+};
+
+const waitForPage = async (searchResultsPage: SearchResultsPage, expectedPage: string): Promise<void> => {
+  await expect(searchResultsPage.pageSelectButton.first()).toContainText(new RegExp(`^${expectedPage} of \\S`), {
+    timeout: 30_000,
+  });
 };
 
 const expectCompatParams = (page: Page, expectedPage: string): void => {
@@ -65,7 +72,7 @@ test.describe('ADS compatibility mode persistence', () => {
     await expect(page).toHaveURL(new RegExp(`${ADS_COMPAT_URL_PARAM}=1`));
 
     await homePage.searchAndSubmit(QUERY);
-    await expect(searchResultsPage.pageSelectButton.first()).toBeVisible({ timeout: 30_000 });
+    await waitForPage(searchResultsPage, '1');
     expectCompatParams(page, '1');
 
     await searchResultsPage.nextPageButton.first().click();
@@ -73,16 +80,17 @@ test.describe('ADS compatibility mode persistence', () => {
     expectCompatParams(page, '2');
 
     await page.waitForTimeout(SETTLE_MS);
-    await expect(searchResultsPage.pageSelectButton.first()).toBeVisible({ timeout: 30_000 });
+    await waitForPage(searchResultsPage, '2');
     expectCompatParams(page, '2');
 
     await searchResultsPage.gotoPage(5);
     await expectPageParam(page, '5');
+    await waitForPage(searchResultsPage, '5');
     expectCompatParams(page, '5');
 
-    await expect(searchResultsPage.prevPageButton.first()).toBeVisible({ timeout: 30_000 });
     await searchResultsPage.prevPageButton.first().click();
     await expectPageParam(page, '4');
+    await waitForPage(searchResultsPage, '4');
     expectCompatParams(page, '4');
 
     await page.waitForTimeout(SETTLE_MS);
