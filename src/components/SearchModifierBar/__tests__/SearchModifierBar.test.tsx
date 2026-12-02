@@ -160,6 +160,20 @@ describe('SearchModifierBar', () => {
       render(<SearchModifierBar />);
       expect(setSearchModeSpy).not.toHaveBeenCalled();
     });
+
+    test('switching to ALL_RELEVANT is not reverted while the ads_compat removal is still pending', async () => {
+      mockQuery[ADS_COMPAT_URL_PARAM] = '1';
+      modeRef.current = SearchMode.ADS_COMPAT;
+
+      const user = userEvent.setup();
+      const { getByRole } = render(<SearchModifierBar />);
+      await user.click(getByRole('button'));
+      await user.click(getByRole('menuitem', { name: /All relevant content/ }));
+
+      expect(setSearchModeSpy).toHaveBeenCalledWith(SearchMode.ALL_RELEVANT);
+      expect(setSearchModeSpy).not.toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+      expect(getByRole('button')).toHaveTextContent('All relevant content');
+    });
   });
 
   describe('onNavigate prop', () => {
