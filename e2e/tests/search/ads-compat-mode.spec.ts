@@ -24,6 +24,10 @@ const expectPageParam = async (page: Page, expectedPage: string): Promise<void> 
   await expect.poll(() => new URL(page.url()).searchParams.get('p'), { timeout: 15_000 }).toBe(expectedPage);
 };
 
+const expectQueryParam = async (page: Page, expectedQuery: string): Promise<void> => {
+  await expect.poll(() => new URL(page.url()).searchParams.get('q'), { timeout: 15_000 }).toBe(expectedQuery);
+};
+
 const waitForPage = async (searchResultsPage: SearchResultsPage, expectedPage: string): Promise<void> => {
   await expect(searchResultsPage.pageSelectButton.first()).toContainText(new RegExp(`^${expectedPage} of \\S`), {
     timeout: 30_000,
@@ -106,11 +110,14 @@ test.describe('ADS compatibility mode persistence', () => {
     await homePage.chooseDiscipline('Astrophysics');
     await homePage.selectSearchMode(COMPAT_MODE_NAME);
     await homePage.searchAndSubmit(QUERY);
+    await waitForPage(searchResultsPage, '1');
 
-    await searchResultsPage.searchInput.fill('author:"fermi,e"');
+    const nextQuery = 'author:"fermi,e"';
+    await searchResultsPage.searchInput.fill(nextQuery);
+    await expect(searchResultsPage.searchInput).toHaveValue(nextQuery);
     await page.keyboard.press('Escape');
     await searchResultsPage.searchSubmit.click();
-    await page.waitForURL(/fermi/);
+    await expectQueryParam(page, nextQuery);
     expectCompatParams(page, '1');
 
     await page.waitForTimeout(SETTLE_MS);
