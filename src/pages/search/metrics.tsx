@@ -5,21 +5,25 @@ import { composeNextGSSP } from '@/ssr-utils';
 import { logger } from '@/logger';
 import { VizPageLayout } from '@/components/Layout';
 import { MetricsPageContainer } from '@/components/Visualizations';
+import { PageError } from '@/components/PageError/PageError';
 import { makeSearchParams, parseQueryFromUrl } from '@/utils/common/search';
 import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiSearchParams } from '@/api/search/types';
 
 interface IMetricsProps {
   originalQuery: IADSApiSearchParams;
   bibsQuery: IADSApiSearchParams;
   error?: string;
+  pageError?: PageErrorShape;
 }
 
 const MetricsPage: NextPage<IMetricsProps> = (props) => {
-  const { error, originalQuery, bibsQuery } = props;
+  const { error, originalQuery, bibsQuery, pageError } = props;
 
   return (
     <VizPageLayout vizPage="metrics" from={{ pathname: '/search', query: makeSearchParams(originalQuery) }}>
+      <PageError error={pageError} />
       {error ? (
         <Alert status="error" my={5}>
           <AlertIcon />
@@ -72,7 +76,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
     return Promise.resolve({
       props: {
         error: parseAPIError(error, { defaultMessage: 'Unable to fetch data' }),
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     });
   }

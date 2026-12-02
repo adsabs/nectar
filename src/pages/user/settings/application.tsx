@@ -21,7 +21,8 @@ import {
   ResetSettingsButton,
 } from '@/components/Settings';
 import { DescriptionCollapse } from '@/components/CitationExporter';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import {
   DatabaseEnum,
   ExternalLinkAction,
@@ -61,13 +62,14 @@ const applicationSettingsKeys = [
   UserDataKeys.HOMEPAGE,
 ];
 
-const Page = () => {
+const Page = ({ pageError }: { pageError?: PageErrorShape }) => {
   return (
     <SettingsLayout
       title="Search Settings"
       maxW={{ base: 'container.sm', lg: 'container.lg' }}
       headerAction={<ResetSettingsButton settingsKeys={applicationSettingsKeys} label="Reset to defaults" />}
     >
+      <PageError error={pageError} />
       <AppErrorBoundary
         onErrorRender={getFallBackAlert({
           status: 'error',
@@ -294,7 +296,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error in application settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

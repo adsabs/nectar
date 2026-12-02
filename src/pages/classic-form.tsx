@@ -8,13 +8,14 @@ import { BRAND_NAME_FULL } from '@/config';
 import { useEffect } from 'react';
 import { useStore } from '@/store';
 import { useIntermediateQuery } from '@/lib/useIntermediateQuery';
-import { parseAPIError } from '@/utils/common/parseAPIError';
 import { useRouter } from 'next/router';
 import { AppMode } from '@/types';
 import { syncUrlDisciplineParam } from '@/utils/appMode';
 import { useLandingFormPreference } from '@/lib/useLandingFormPreference';
+import { getPageErrorCopy, PageError, toPageError } from '@/lib/errors/pageError';
 
-const ClassicFormPage: NextPage<{ ssrError?: string }> = ({ ssrError }) => {
+const ClassicFormPage: NextPage<{ pageError?: PageError }> = ({ pageError }) => {
+  const ssrError = pageError ? getPageErrorCopy(pageError).body : undefined;
   const router = useRouter();
   const clearSelectedDocs = useStore((state) => state.clearAllSelected);
   const { clearQuery } = useIntermediateQuery();
@@ -92,7 +93,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
       logger.error({ msg: 'GSSP error on classic form page', error });
       return Promise.resolve({
         props: {
-          pageError: parseAPIError(error),
+          pageError: toPageError(error),
         },
       });
     }

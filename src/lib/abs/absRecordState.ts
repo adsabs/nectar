@@ -1,4 +1,5 @@
 import { IDocsEntity } from '@/api/search/types';
+import type { PageError } from '@/lib/errors/pageError';
 
 // SSR outcome for an abstract record. Absence is a 200 with zero docs; upstream
 // 4xx/5xx are errors, never not-found.
@@ -13,6 +14,7 @@ export type AbsPageProps = {
   queryId: string;
   initialDoc?: IDocsEntity | null;
   isAuthenticated?: boolean;
+  pageError?: PageError;
 };
 
 // Discriminated UI state the boundary renders from.

@@ -8,7 +8,7 @@ import { getNotification, NotificationId } from '@/store/slices';
 import { logger } from '@/logger';
 import { AppMode } from '@/types';
 import { mapDisciplineParamToAppMode } from '@/utils/appMode';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { toPageError } from '@/lib/errors/pageError';
 import { isUserData } from '@/auth-utils';
 import { readPrefsCookie } from '@/utils/common/prefs-cookie';
 import { SearchMode } from '@/utils/common/searchMode';
@@ -118,7 +118,7 @@ export const composeNextGSSP = (...fns: IncomingGSSP[]) =>
             context: { route: ctx.resolvedUrl.split('?')[0] },
             tags: { stage: 'gssp-compose' },
           });
-          props = { pageError: parseAPIError(error) };
+          props = { pageError: toPageError(error) };
         }
         if (result && 'props' in result) {
           if (result.props instanceof Promise) {

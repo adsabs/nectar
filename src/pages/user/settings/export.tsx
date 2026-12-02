@@ -13,7 +13,8 @@ import { isNotEmpty } from 'ramda-adjunct';
 import { logger } from '@/logger';
 import { SettingsLayout } from '@/components/Layout';
 import { BibtexTabPanel, CustomFormatsTabPanel, GeneralTabPanel, ResetSettingsButton } from '@/components/Settings';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiUserDataResponse, UserDataKeys } from '@/api/user/types';
 import { UserDataSetterEvent } from '@/components/Settings/Export/types';
 import { getSearchParams } from '@/api/search/models';
@@ -110,7 +111,7 @@ const exportSettingsKeysByTab = [defaultFormatSettingsKeys, customFormatsSetting
 
 const exportTabNames = ['Default Format', 'Custom Formats', 'BibTeX'];
 
-export const Page: NextPage = () => {
+export const Page: NextPage<{ pageError?: PageErrorShape }> = ({ pageError }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
 
   return (
@@ -125,6 +126,7 @@ export const Page: NextPage = () => {
         />
       }
     >
+      <PageError error={pageError} />
       <AppErrorBoundary
         onErrorRender={getFallBackAlert({
           status: 'error',
@@ -218,7 +220,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error on export settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

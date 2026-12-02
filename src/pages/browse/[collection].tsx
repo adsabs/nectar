@@ -6,6 +6,8 @@ import { doctypeDetails } from '@/components/Explorer/doctype_data';
 import { allRecordsQuery, searchFacetDefaultParams } from '@/components/Explorer/helpers';
 import { ExplorerCollectionID, IExplorerCollection, isExplorerCollection } from '@/components/Explorer/types';
 import { CustomInfoMessage } from '@/components/Feedbacks';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape } from '@/lib/errors/pageError';
 import { parseTitleFromKey } from '@/components/SearchFacet/helpers';
 import { getSearchFacetParams } from '@/components/SearchFacet/useGetFacetData';
 import { SimpleLink } from '@/components/SimpleLink';
@@ -41,9 +43,10 @@ import { composeNextGSSP } from '@/ssr-utils';
 
 interface ICollectionPageProps {
   collection: Exclude<ExplorerCollectionID, 'database'>;
+  pageError?: PageErrorShape;
 }
 
-const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
+const CollectionPage: NextPage<ICollectionPageProps> = ({ collection, pageError }) => {
   const router = useRouter();
 
   const colors = useColorModeColors();
@@ -136,6 +139,7 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
         <title>{`${BRAND_NAME_FULL} - Explorer - ${explorerCollections[collection].label}`}</title>
       </Head>
       <Flex direction="column" gap={6}>
+        <PageError error={pageError} />
         <SimpleLink href="/browse">
           <ArrowBackIcon boxSize={5} mr={2} />
           Back to Explore

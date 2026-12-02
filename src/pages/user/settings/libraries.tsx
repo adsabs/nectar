@@ -13,20 +13,22 @@ import { biblibSortOptions } from '@/components/Sort/model';
 import { SettingsLayout } from '@/components/Layout';
 import { Select, SelectOption } from '@/components/Select';
 import { ResetSettingsButton } from '@/components/Settings';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiUserDataParams, UserDataKeys } from '@/api/user/types';
 import { BiblibSortField } from '@/api/models';
 import { fetchUserSettings, userKeys } from '@/api/user/user';
 
 const librarySettingsKeys = [UserDataKeys.PREFERRED_LIB_SORT];
 
-const Page = () => {
+const Page = ({ pageError }: { pageError?: PageErrorShape }) => {
   return (
     <SettingsLayout
       title="Libraries Settings"
       maxW={{ base: 'container.sm', lg: 'container.lg' }}
       headerAction={<ResetSettingsButton settingsKeys={librarySettingsKeys} label="Reset to defaults" />}
     >
+      <PageError error={pageError} />
       <AppErrorBoundary
         onErrorRender={getFallBackAlert({
           status: 'error',
@@ -101,7 +103,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error in application settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

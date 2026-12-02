@@ -43,6 +43,8 @@ import { IADSApiSearchParams } from '@/api/search/types';
 import { AppMode } from '@/types';
 import { appModeToDisciplineParam, syncUrlDisciplineParam } from '@/utils/appMode';
 import { useLandingFormPreference } from '@/lib/useLandingFormPreference';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 
 const MAX_SIMPLE_QUERY_BIBCODES = 50;
 
@@ -75,7 +77,10 @@ interface IPaperFormServerError {
   message: string;
 }
 
-const PaperForm: NextPage<{ error?: IPaperFormServerError }> = ({ error: ssrError }) => {
+const PaperForm: NextPage<{ error?: IPaperFormServerError; pageError?: PageErrorShape }> = ({
+  error: ssrError,
+  pageError,
+}) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [error, setError] = useErrorMessage(ssrError);
@@ -156,6 +161,7 @@ const PaperForm: NextPage<{ error?: IPaperFormServerError }> = ({ error: ssrErro
       <Head>
         <title>{`${BRAND_NAME_FULL} Paper Form`}</title>
       </Head>
+      <PageError error={pageError} />
       <JournalQueryForm onSubmit={handleSubmit} error={error?.form === PaperFormType.JOURNAL_QUERY ? error : null} />
       <ReferenceQueryForm
         onSubmit={handleSubmit}
@@ -412,7 +418,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
       return {
         props: {
           error: { form: body.form, message: (error as Error)?.message },
-          pageError: error,
+          pageError: toPageError(error),
         },
       };
     }

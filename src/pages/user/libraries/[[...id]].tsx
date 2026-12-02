@@ -8,17 +8,19 @@ import { BRAND_NAME_FULL } from '@/config';
 import { CustomInfoMessage, LoadingMessage } from '@/components/Feedbacks';
 import { SimpleLink } from '@/components/SimpleLink';
 import { LibrariesLandingPane, LibraryEntityPane, LibrarySettingsPane } from '@/components/Libraries';
+import { PageError } from '@/components/PageError/PageError';
 import { unwrapStringValue } from '@/utils/common/formatters';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { fetchLibraries, fetchLibraryEntity, librariesKeys, useGetLibraryEntity } from '@/api/biblib/libraries';
 
 interface ILibrariesHomeProps {
   id?: string;
   subpage?: string;
   from?: string;
+  pageError?: PageErrorShape;
 }
 
-const LibrariesHome: NextPage<ILibrariesHomeProps> = ({ id, subpage, from }) => {
+const LibrariesHome: NextPage<ILibrariesHomeProps> = ({ id, subpage, from, pageError }) => {
   const {
     data: library,
     isLoading: isLoadingLib,
@@ -39,6 +41,7 @@ const LibrariesHome: NextPage<ILibrariesHomeProps> = ({ id, subpage, from }) => 
       <Head>
         <title>{title}</title>
       </Head>
+      <PageError error={pageError} />
       {!!id && isLoadingLib && (
         <Center>
           <LoadingMessage message="Loading library" />
@@ -116,7 +119,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
     logger.error({ msg: 'GSSP error on individual library page', error });
     return Promise.resolve({
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     });
   }

@@ -11,7 +11,8 @@ import { logger } from '@/logger';
 import { createOptions, Select, SelectOption } from '@/components/Select';
 import { SettingsLayout } from '@/components/Layout';
 import { SimpleLink } from '@/components/SimpleLink';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiLibraryLinkServersResponse, LibraryLinkServer } from '@/api/vault/types';
 import { fetchLibraryLinkServers, useLibraryLinkServers, vaultKeys } from '@/api/vault/vault';
 import { fetchUserSettings, userKeys } from '@/api/user/user';
@@ -31,7 +32,7 @@ const defaultSelection: SelectOption<LibraryLinkServer> = {
   value: '',
 };
 
-const LibraryLinkServerPage = () => {
+const LibraryLinkServerPage = ({ pageError }: { pageError?: PageErrorShape }) => {
   const { settings, updateSettings } = useSettings();
   const { data: servers } = useLibraryLinkServers();
   const [selected, setSelected] = useState<SelectOption<LibraryLinkServer>>(defaultSelection);
@@ -58,6 +59,7 @@ const LibraryLinkServerPage = () => {
 
   return (
     <SettingsLayout title="Library Link Server">
+      <PageError error={pageError} />
       <VStack spacing={4} align="flex-start">
         <Skeleton isLoaded={isNonEmptyArray(servers)} width="full">
           <Select<SelectOption<LibraryLinkServer>>
@@ -141,7 +143,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error on libraryLink settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

@@ -8,11 +8,12 @@ import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { logger } from '@/logger';
 import { FeedbackLayout } from '@/components/Layout';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { getSingleRecordParams } from '@/api/search/models';
 import { fetchSearch, searchKeys } from '@/api/search/search';
 
-const Record: NextPage = () => {
+const Record: NextPage<{ pageError?: PageErrorShape }> = ({ pageError }) => {
   const [alertDetails, setAlertDetails] = useState<{ status: AlertStatus; title: string; description?: string }>({
     status: 'success',
     title: '',
@@ -71,6 +72,7 @@ const Record: NextPage = () => {
 
   return (
     <FeedbackLayout title="Submit or Correct an Abstract for the SciX Abstract Service" alert={alert}>
+      <PageError error={pageError} />
       <Text my={2}>
         Please use the following form to submit a new bibliographic record to ADS or correct an existing record.
       </Text>
@@ -132,7 +134,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
     logger.error({ msg: 'GSSP error on missing/update feedback form', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }
