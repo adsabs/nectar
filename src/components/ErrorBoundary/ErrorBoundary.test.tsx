@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 
 import { render, screen } from '@/test-utils';
 
+import { markErrorReported } from '@/lib/errorHandler';
+
 import { AppErrorBoundary } from './ErrorBoundary';
 
 const mocks = vi.hoisted(() => ({ handleBoundaryError: vi.fn() }));
@@ -113,23 +115,60 @@ describe('AppErrorBoundary does not duplicate what the query layer already repor
     expect(mocks.handleBoundaryError).toHaveBeenCalledTimes(1);
   });
 
-  test('an axios failure is not reported, because QueryCache.onError already did', () => {
+  test('an error the query layer already reported is not reported again', () => {
+    const alreadyReported = axiosFailure();
+    markErrorReported(alreadyReported);
+
     render(
       <AppErrorBoundary component="Thing">
-        <Explodes error={axiosFailure()} />
+        <Explodes error={alreadyReported} />
       </AppErrorBoundary>,
     );
 
     expect(mocks.handleBoundaryError).not.toHaveBeenCalled();
   });
 
-  test('the fallback still renders for an axios failure, even though nothing is reported', () => {
+  test('a plain Error the query layer already reported is not reported again either', () => {
+    const alreadyReported = new Error('queryFn blew up parsing json');
+    markErrorReported(alreadyReported);
+
     render(
-      <AppErrorBoundary component="Thing" onErrorRender={() => <p>fallback shown</p>}>
+      <AppErrorBoundary component="Thing">
+        <Explodes error={alreadyReported} />
+      </AppErrorBoundary>,
+    );
+
+    expect(mocks.handleBoundaryError).not.toHaveBeenCalled();
+  });
+
+  test('an axios error that never went through the query layer IS still reported', () => {
+    render(
+      <AppErrorBoundary component="Thing">
         <Explodes error={axiosFailure()} />
       </AppErrorBoundary>,
     );
 
+    expect(mocks.handleBoundaryError).toHaveBeenCalledTimes(1);
+  });
+
+  test('the fallback still renders for an already-reported error', () => {
+    const alreadyReported = axiosFailure();
+    markErrorReported(alreadyReported);
+
+    render(
+      <AppErrorBoundary component="Thing" onErrorRender={() => <p>fallback shown</p>}>
+        <Explodes error={alreadyReported} />
+      </AppErrorBoundary>,
+    );
+
     expect(screen.getByText('fallback shown')).toBeInTheDocument();
+  });
+
+  test('marking does not make the error enumerable or serializable noise', () => {
+    const error = new Error('x');
+    markErrorReported(error);
+
+    expect(Object.keys(error)).not.toContain('__reportedToSentry');
+    expect(JSON.stringify({ ...error })).not.toContain('__reportedToSentry');
   });
 });

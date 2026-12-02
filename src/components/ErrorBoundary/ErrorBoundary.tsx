@@ -12,8 +12,7 @@ import {
 } from '@chakra-ui/react';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
-import { handleBoundaryError } from '@/lib/errorHandler';
-import { classifyError } from '@/lib/errors/classify';
+import { handleBoundaryError, wasErrorReported } from '@/lib/errorHandler';
 import { getErrorCopy } from '@/lib/errors/copy';
 import { SimpleLink } from '@/components/SimpleLink';
 
@@ -76,7 +75,7 @@ export const AppErrorBoundary = ({
           reset();
         }}
         onError={(error, errorInfo) => {
-          if (reportToSentry && classifyError(error).kind === 'unknown') {
+          if (reportToSentry && !wasErrorReported(error)) {
             handleBoundaryError(error, errorInfo, { ...context, component });
           }
         }}

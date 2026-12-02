@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createErrorHandler,
   ErrorSource,
+  wasErrorReported,
   handleAPIError,
   handleBoundaryError,
   handleError,
@@ -153,5 +154,37 @@ describe('every exported entry point is covered (criterion 11)', () => {
 
     add.mockRestore();
     remove.mockRestore();
+  });
+});
+
+describe('the query layer marks what it reported (criterion 3)', () => {
+  test('handleQueryError stamps the error so a boundary will not report it again', () => {
+    const error = timeoutError();
+
+    expect(wasErrorReported(error)).toBe(false);
+    handleQueryError(error, { queryKey: 'search' });
+
+    expect(wasErrorReported(error)).toBe(true);
+  });
+
+  test('a plain Error from a queryFn is stamped too, not just axios failures', () => {
+    const error = new Error('queryFn blew up parsing json');
+
+    handleQueryError(error);
+
+    expect(wasErrorReported(error)).toBe(true);
+  });
+
+  test('handleBoundaryError does not stamp, so it never suppresses a later reporter', () => {
+    const error = new Error('render crash');
+
+    handleBoundaryError(error);
+
+    expect(wasErrorReported(error)).toBe(false);
+  });
+
+  test('stamping a non-object error does not throw', () => {
+    expect(() => handleQueryError('a string rejection')).not.toThrow();
+    expect(wasErrorReported('a string rejection')).toBe(false);
   });
 });

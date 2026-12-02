@@ -265,15 +265,43 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
   return standardError;
 }
 
+const REPORTED_MARKER = '__reportedToSentry';
+
+export function markErrorReported(error: unknown): void {
+  if (typeof error !== 'object' || error === null) {
+    return;
+  }
+
+  try {
+    Object.defineProperty(error, REPORTED_MARKER, {
+      value: true,
+      enumerable: false,
+      configurable: true,
+    });
+  } catch {
+    return;
+  }
+}
+
+export function wasErrorReported(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  return Reflect.get(error, REPORTED_MARKER) === true;
+}
+
 /**
  * Specialized handler for React Query errors
  */
 export function handleQueryError(error: unknown, context?: Record<string, unknown>): StandardError {
-  return handleError(error, {
+  const standardError = handleError(error, {
     source: ErrorSource.REACT_QUERY,
     context,
     tags: { component: 'react-query' },
   });
+  markErrorReported(error);
+  return standardError;
 }
 
 /**
