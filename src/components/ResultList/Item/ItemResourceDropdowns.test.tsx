@@ -1,8 +1,8 @@
 import { render, waitFor } from '@/test-utils';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ItemResourceDropdowns } from './ItemResourceDropdowns';
 import { IDocsEntity } from '@/api/search/types';
-import { IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
+import { ExternalLinkAction, IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
 import { ExportApiJournalFormat } from '@/api/export/types';
 
 const mocks = vi.hoisted(() => ({
@@ -258,6 +258,65 @@ describe('ItemResourceDropdowns', () => {
       const props = mocks.copyMenuItem.mock.calls.at(-1)?.[0] as { isDisabled?: boolean; text?: string };
       expect(props.text).toBe('Author, A. (2020).');
       expect(props.isDisabled).toBe(false);
+    });
+  });
+
+  describe('external resource links follow the tab preference (criterion 4)', () => {
+    const docWithLinks = makeDoc({
+      esources: ['PUB_PDF', 'EPRINT_PDF'],
+      property: ['ESOURCE'],
+      data: ['SIMBAD:5'],
+    });
+
+    beforeEach(() => {
+      vi.spyOn(window, 'open').mockReturnValue(null);
+    });
+
+    afterEach(() => {
+      vi.mocked(window.open).mockRestore();
+    });
+
+    const withExternalLinkAction = (externalLinkAction: ExternalLinkAction) => {
+      mocks.useSettings.mockReturnValue({ settings: { externalLinkAction } });
+    };
+
+    const targetCases = [
+      { action: ExternalLinkAction.OpenCurrentTab, expected: '_self' },
+      { action: ExternalLinkAction.OpenNewTab, expected: '_blank' },
+      { action: ExternalLinkAction.Auto, expected: '_blank' },
+    ];
+
+    test.each(targetCases)(
+      'opens a full text source with target $expected for $action',
+      async ({ action, expected }) => {
+        withExternalLinkAction(action);
+        const { user, getByRole, findAllByRole } = render(<ItemResourceDropdowns doc={docWithLinks} />);
+
+        await user.click(getByRole('button', { name: 'Full text sources' }));
+        const items = await findAllByRole('menuitem');
+        await user.click(items[0]);
+
+        expect(window.open).toHaveBeenCalledTimes(1);
+        const [url, target, features] = vi.mocked(window.open).mock.calls[0];
+        expect(url).toBeTruthy();
+        expect(target).toBe(expected);
+        expect(features).toBe('noopener');
+      },
+    );
+
+    test.each(targetCases)('opens a data product with target $expected for $action', async ({ action, expected }) => {
+      withExternalLinkAction(action);
+      const { user, getByRole, findAllByRole } = render(<ItemResourceDropdowns doc={docWithLinks} />);
+
+      await user.click(getByRole('button', { name: 'Linked data products' }));
+      const items = await findAllByRole('menuitem');
+      await user.click(items[0]);
+
+      expect(window.open).toHaveBeenCalledTimes(1);
+      const [url, target, features] = vi.mocked(window.open).mock.calls[0];
+      expect(url).toBeTruthy();
+      expect(target).toBe(expected);
+      expect(features).toBe('noopener');
     });
   });
 
