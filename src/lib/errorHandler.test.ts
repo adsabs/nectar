@@ -1,7 +1,18 @@
 import { AxiosError } from 'axios';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { ErrorSource, handleAPIError, handleError, normalizeError } from './errorHandler';
+import {
+  createErrorHandler,
+  ErrorSource,
+  handleAPIError,
+  handleBoundaryError,
+  handleError,
+  handlePromiseRejection,
+  handleQueryError,
+  handleWindowError,
+  initializeGlobalErrorHandlers,
+  normalizeError,
+} from './errorHandler';
 
 const { scope, captureException, captureMessage } = vi.hoisted(() => ({
   scope: {
@@ -88,5 +99,59 @@ describe('Sentry grouping (criterion 3)', () => {
 
     expect(tagsSetOn().errorKind).toBe('client-timeout');
     expect(tagsSetOn().errorKind).toBe(fingerprint[1]);
+  });
+});
+
+describe('every exported entry point is covered (criterion 11)', () => {
+  test('handleQueryError attributes the failure to react-query', () => {
+    const standardError = handleQueryError(timeoutError(), { queryKey: 'search' });
+
+    expect(standardError.source).toBe(ErrorSource.REACT_QUERY);
+    expect(standardError.kind).toBe('client-timeout');
+  });
+
+  test('handleBoundaryError attributes the failure to a boundary and keeps the component stack', () => {
+    const standardError = handleBoundaryError(new Error('render crash'), { componentStack: 'at Thing' });
+
+    expect(standardError.source).toBe(ErrorSource.ERROR_BOUNDARY);
+    expect(standardError.context).toMatchObject({ componentStack: 'at Thing' });
+  });
+
+  test('handleWindowError attributes the failure to the window and keeps the location', () => {
+    const standardError = handleWindowError(new Error('global'), 'app.js', 12, 7);
+
+    expect(standardError.source).toBe(ErrorSource.WINDOW);
+    expect(standardError.context).toMatchObject({ source: 'app.js', lineno: 12, colno: 7 });
+  });
+
+  test('handlePromiseRejection attributes the failure to an unhandled rejection', () => {
+    const standardError = handlePromiseRejection(timeoutError());
+
+    expect(standardError.source).toBe(ErrorSource.PROMISE);
+    expect(standardError.kind).toBe('client-timeout');
+  });
+
+  test('createErrorHandler merges its default options with per-call options', () => {
+    const handle = createErrorHandler({ source: ErrorSource.SERVER, context: { module: 'ssr' } });
+    const standardError = handle(timeoutError(), { context: { route: '/search' } });
+
+    expect(standardError.source).toBe(ErrorSource.SERVER);
+    expect(standardError.context).toMatchObject({ module: 'ssr', route: '/search' });
+  });
+
+  test('initializeGlobalErrorHandlers registers listeners and its cleanup removes them', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+
+    const cleanup = initializeGlobalErrorHandlers();
+
+    expect(add.mock.calls.map(([event]) => event)).toEqual(expect.arrayContaining(['error', 'unhandledrejection']));
+
+    cleanup();
+
+    expect(remove.mock.calls.map(([event]) => event)).toEqual(expect.arrayContaining(['error', 'unhandledrejection']));
+
+    add.mockRestore();
+    remove.mockRestore();
   });
 });
