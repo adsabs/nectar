@@ -23,7 +23,11 @@ export function SafeAbstract({ html, ...textProps }: SafeAbstractProps) {
   const processedHtml = escapeMathHtml(html);
 
   return (
-    <AppErrorBoundary onErrorRender={() => <RawFallback html={html} {...textProps} />} component="SafeAbstract">
+    <AppErrorBoundary
+      onErrorRender={() => <RawFallback html={html} {...textProps} />}
+      component="SafeAbstract"
+      reportToSentry={false}
+    >
       <Text as={MathJax} dangerouslySetInnerHTML={{ __html: processedHtml }} {...textProps} />
     </AppErrorBoundary>
   );

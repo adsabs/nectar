@@ -56,6 +56,27 @@ describe('AppErrorBoundary diagnostic context (criterion 7)', () => {
     expect(contextOf(0)).toMatchObject({ component: 'Item', bibcode: '2024ApJ...976..209Z' });
   });
 
+  test('reporting is on by default', () => {
+    render(
+      <AppErrorBoundary component="Thing">
+        <Boom />
+      </AppErrorBoundary>,
+    );
+
+    expect(mocks.handleBoundaryError).toHaveBeenCalledTimes(1);
+  });
+
+  test('a designed fallback can opt out of Sentry reporting but still renders', () => {
+    render(
+      <AppErrorBoundary component="SafeAbstract" reportToSentry={false} onErrorRender={() => <p>raw text</p>}>
+        <Boom />
+      </AppErrorBoundary>,
+    );
+
+    expect(mocks.handleBoundaryError).not.toHaveBeenCalled();
+    expect(screen.getByText('raw text')).toBeInTheDocument();
+  });
+
   test('a caller-supplied fallback is rendered instead of the default card', () => {
     render(
       <AppErrorBoundary component="Thing" onErrorRender={() => <p>bespoke fallback</p>}>

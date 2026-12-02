@@ -25,6 +25,7 @@ export interface IAppErrorBoundaryProps {
   onLoadingRender?: () => ReactNode;
   component?: string;
   context?: Record<string, unknown>;
+  reportToSentry?: boolean;
 }
 
 const DefaultErrorFallback = (): ReactNode => {
@@ -64,6 +65,7 @@ export const AppErrorBoundary = ({
   onLoadingRender = DefaultLoadingFallback,
   component,
   context,
+  reportToSentry = true,
 }: IAppErrorBoundaryProps) => (
   <QueryErrorResetBoundary>
     {({ reset }) => (
@@ -73,7 +75,9 @@ export const AppErrorBoundary = ({
           reset();
         }}
         onError={(error, errorInfo) => {
-          handleBoundaryError(error, errorInfo, { ...context, component });
+          if (reportToSentry) {
+            handleBoundaryError(error, errorInfo, { ...context, component });
+          }
         }}
         fallbackRender={onErrorRender}
       >
