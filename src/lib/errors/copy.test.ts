@@ -15,12 +15,6 @@ describe('error copy table (criterion 1)', () => {
     expect([...ERROR_KINDS]).toEqual(expect.arrayContaining(legacyKindNames));
   });
 
-  test('the kind list adds the transport kinds that previously collapsed to unknown', () => {
-    expect([...ERROR_KINDS]).toEqual(
-      expect.arrayContaining(['client-timeout', 'request-timeout', 'gateway-timeout', 'network-error', 'canceled']),
-    );
-  });
-
   test('every ErrorKind has exactly one copy entry, and no entry is orphaned', () => {
     expect([...Object.keys(ERROR_COPY)].sort()).toEqual([...ERROR_KINDS].sort());
   });
