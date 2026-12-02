@@ -144,7 +144,15 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
   };
 
   const handleSelectFacet = (collection: IExplorerCollection['id'], facet: string) => {
-    router.push({ pathname: '/browse', query: { collection: collection, facet: facet } });
+    const disc = selectedSecondaryDatabase
+      ? [selectedDatabase, selectedSecondaryDatabase]
+      : selectedDatabase
+      ? [selectedDatabase]
+      : null;
+    router.push({
+      pathname: '/browse',
+      query: disc ? { collection: collection, facet: facet, disc: disc } : { collection: collection, facet: facet },
+    });
   };
 
   const handleSelectDatabase = (value: string) => {

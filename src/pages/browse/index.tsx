@@ -13,6 +13,12 @@ const BrowsePage: NextPage = () => {
 
   const facet = Array.isArray(router.query.facet) ? router.query.facet[0] : router.query.facet;
 
+  const database = Array.isArray(router.query.disc)
+    ? router.query.disc.slice(0, 2)
+    : router.query.disc
+    ? [router.query.disc]
+    : null;
+
   return (
     <Container maxW="container.xl" my={4} minH="container.sm">
       <Head>
@@ -22,7 +28,7 @@ const BrowsePage: NextPage = () => {
         collection === 'database' ? (
           <DatabaseItem facetValue={facet} />
         ) : (
-          <FacetItem cid={collection} facetKey={facet} />
+          <FacetItem cid={collection} facetKey={facet} database={database} />
         )
       ) : (
         <ExplorerLanding />

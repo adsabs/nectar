@@ -19,7 +19,15 @@ import { bibgroupDetails } from './bibgroup_data';
 
 const databaseFacetIds = ['astronomy', 'physics', 'earthscience', 'general'];
 
-export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; facetKey: string }) => {
+export const FacetItem = ({
+  cid,
+  facetKey,
+  database,
+}: {
+  cid: IExplorerCollection['id'];
+  facetKey: string;
+  database?: string[];
+}) => {
   const collection = explorerCollections[cid];
 
   const regex = /^[01]\/(.*)/;
@@ -28,11 +36,20 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
 
   const facet = regex.test(facetKey) ? parseTitleFromKey(facetKey) : facetKey;
 
-  const [database, setDatabase] = useState<(typeof databaseFacetIds)[number] | null>(null);
+  const [primaryDatabase, setPrimaryDatabase] = useState<keyof typeof databases | null>(
+    database && database.length > 0 && databaseFacetIds.includes(database[0]) ? database[0] : null,
+  );
 
-  const [secondaryDatabase, setSecondaryDatabase] = useState<(typeof databaseFacetIds)[number] | null>(null);
+  const [secondaryDatabase, setSecondaryDatabase] = useState<keyof typeof databases | null>(
+    database &&
+      database.length > 1 &&
+      databaseFacetIds.includes(database[0]) && // valid primary database
+      databases[database[0]].subset.includes(database[1]) // valid secondary database
+      ? database[1]
+      : null,
+  );
 
-  const selectedDatabase = secondaryDatabase ? secondaryDatabase : database;
+  const selectedDatabase = secondaryDatabase ? secondaryDatabase : primaryDatabase;
 
   const facetDetails = useMemo(() => {
     return collection.id === 'doctype'
@@ -91,10 +108,10 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
   }, [collection, facetKey, selectedDatabase]);
 
   const handleSelectDatabase = (selected: (typeof databaseFacetIds)[number]) => {
-    if (selected === database) {
-      setDatabase(null); // unselect
+    if (selected === primaryDatabase) {
+      setPrimaryDatabase(null); // unselect
     } else {
-      setDatabase(selected);
+      setPrimaryDatabase(selected);
     }
   };
 
@@ -108,8 +125,8 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
 
   // clear secondry database selection when primary database changes
   useEffect(() => {
-    setSecondaryDatabase(null);
-  }, [database]);
+    setSecondaryDatabase((prev) => (prev && databases[primaryDatabase]?.subset.includes(prev) ? prev : null));
+  }, [primaryDatabase]);
 
   if (facet) {
     return (
@@ -164,17 +181,17 @@ export const FacetItem = ({ cid, facetKey }: { cid: IExplorerCollection['id']; f
                     (db) => db.val === d.facetKey,
                   )?.count || 0
                 }
-                selected={d.facetKey === database}
+                selected={d.facetKey === primaryDatabase}
                 onSelect={handleSelectDatabase}
               />
             ))}
           </Flex>
-          {database && databases[database]?.subset.length > 0 && (
+          {primaryDatabase && databases[primaryDatabase]?.subset.length > 0 && (
             <Flex width="full" flexWrap="wrap" gap={4} alignItems="center" my={4}>
               <Text fontSize="lg" fontWeight="md">
-                {`${databases[database].label} > `}
+                {`${databases[primaryDatabase].label} > `}
               </Text>
-              {databases[database].subset.map((subdb) => (
+              {databases[primaryDatabase].subset.map((subdb) => (
                 <SubFacetCard
                   key={`disc-${databases[subdb].label}`}
                   facet={databases[subdb]}
