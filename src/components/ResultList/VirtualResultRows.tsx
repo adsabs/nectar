@@ -14,11 +14,13 @@ export interface IVirtualResultRowsProps {
 export const VirtualResultRows = ({ docs, renderRow }: IVirtualResultRowsProps): ReactElement => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
+  const [isMeasured, setIsMeasured] = useState(false);
 
   useLayoutEffect(() => {
     const measure = () => {
       if (containerRef.current) {
         setScrollMargin(containerRef.current.offsetTop);
+        setIsMeasured(true);
       }
     };
     measure();
@@ -39,17 +41,30 @@ export const VirtualResultRows = ({ docs, renderRow }: IVirtualResultRowsProps):
     getItemKey: (index) => docs[index]?.bibcode ?? index,
   });
 
-  const hasRestoredRef = useRef(false);
+  const virtualizerRef = useRef(virtualizer);
   useLayoutEffect(() => {
-    if (hasRestoredRef.current || docs.length === 0) {
+    virtualizerRef.current = virtualizer;
+  });
+
+  const hasRestoredRef = useRef(false);
+  const frameRef = useRef(0);
+  useLayoutEffect(() => {
+    if (hasRestoredRef.current || docs.length === 0 || !isMeasured) {
       return;
     }
     hasRestoredRef.current = true;
     const savedIndex = takeSavedRowIndex();
-    if (savedIndex !== null && savedIndex > 0 && savedIndex < docs.length) {
-      virtualizer.scrollToIndex(savedIndex, { align: 'start' });
+    if (savedIndex === null || savedIndex <= 0 || savedIndex >= docs.length) {
+      return;
     }
-  }, [docs.length, virtualizer]);
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = requestAnimationFrame(() => {
+        virtualizerRef.current.scrollToIndex(savedIndex, { align: 'start' });
+      });
+    });
+  }, [docs.length, isMeasured]);
+
+  useLayoutEffect(() => () => cancelAnimationFrame(frameRef.current), []);
 
   return (
     <div ref={containerRef} style={{ position: 'relative', height: `${virtualizer.getTotalSize()}px` }}>
