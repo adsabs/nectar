@@ -111,6 +111,10 @@ const isHomeSuppressEntry = (query: GetServerSidePropsContext['query']): boolean
   return (Array.isArray(value) ? value[0] : value) === '1';
 };
 
+const isForceModeDisciplineEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  return mapDisciplineParamToAppMode(query?.forceMode) !== null;
+};
+
 const buildRedirectQueryString = (query: GetServerSidePropsContext['query']): string => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -138,6 +142,7 @@ const landingFormHandler: IncomingGSSP = async (ctx, prevResult) => {
   if (
     !isFromADSEntry(ctx.query) &&
     !isHomeSuppressEntry(ctx.query) &&
+    !isForceModeDisciplineEntry(ctx.query) &&
     (preference === 'classic' || preference === 'paper')
   ) {
     const queryString = buildRedirectQueryString(ctx.query);
