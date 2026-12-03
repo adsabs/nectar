@@ -10,6 +10,18 @@ export class SearchResultsPage extends SearchPage {
     return this.page.getByTestId('result-title');
   }
 
+  resultRowByIndexLabel(label: string): Locator {
+    return this.resultRows.filter({ has: this.page.getByTestId('results-index').getByText(label, { exact: true }) });
+  }
+
+  resultTitleIn(row: Locator): Locator {
+    return row.getByTestId('result-title');
+  }
+
+  resultIndexLabelIn(row: Locator): Locator {
+    return row.getByTestId('results-index');
+  }
+
   get nextPageButton(): Locator {
     return this.page.getByTestId('pagination-next');
   }
