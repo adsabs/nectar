@@ -16,12 +16,6 @@ const PREFERENCE_TO_URL: Record<string, string> = {
   [LandingFormPreference.Paper]: '/paper-form',
 };
 
-const URL_TO_FORM_KEY: Record<string, LandingFormKey> = {
-  '/': 'modern',
-  '/classic-form': 'classic',
-  '/paper-form': 'paper',
-};
-
 interface UseLandingFormPreferenceResult {
   landingFormUrl: string;
 }
@@ -72,4 +66,4 @@ function getLandingFormUrl({ isAuthenticated, userPreference, lastUsedForm }: Ge
   return '/';
 }
 
-export { FORM_KEY_TO_URL, PREFERENCE_TO_URL, URL_TO_FORM_KEY, getLandingFormUrl };
+export { getLandingFormUrl };
