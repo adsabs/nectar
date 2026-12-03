@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures/nectar.fixture';
 import type { Page } from '@playwright/test';
+import { ClassicFormPage } from '../../pages/classic-form.page';
 import { resolveLegacyHashRoute } from '../../../src/lib/legacyRoutes';
 
 const LEGACY_ABS_HASH = '#abs/2019ApJ...879...45K/abstract';
@@ -7,19 +8,30 @@ const SETTLE_MS = 2000;
 
 type NavigationTrace = {
   landingRedirects: string[];
+  landingStatuses: number[];
   documentPaths: string[];
 };
 
+const isLandingRequest = (url: string, nectarUrl: string): boolean => {
+  if (!url.startsWith(nectarUrl)) {
+    return false;
+  }
+  return new URL(url).pathname === '/';
+};
+
 const traceNavigations = (page: Page, nectarUrl: string): NavigationTrace => {
-  const trace: NavigationTrace = { landingRedirects: [], documentPaths: [] };
+  const trace: NavigationTrace = { landingRedirects: [], landingStatuses: [], documentPaths: [] };
   page.on('response', (response) => {
     if (response.request().resourceType() !== 'document') {
       return;
     }
     const url = response.url();
     trace.documentPaths.push(url.replace(nectarUrl, ''));
-    if (url === `${nectarUrl}/` && response.status() === 307) {
-      trace.landingRedirects.push(response.headers()['location'] ?? '');
+    if (isLandingRequest(url, nectarUrl)) {
+      trace.landingStatuses.push(response.status());
+      if (response.status() === 307) {
+        trace.landingRedirects.push(response.headers()['location'] ?? '');
+      }
     }
   });
   return trace;
@@ -93,6 +105,7 @@ test.describe('landing form preference', () => {
 
     await expect(page).toHaveURL(`${nectarUrl}/`);
     await expect(homePage.activeTab).toHaveAttribute('value', 'modern-form');
+    expect(trace.landingStatuses).toEqual([200]);
     expect(trace.landingRedirects).toEqual([]);
   });
 
@@ -110,7 +123,42 @@ test.describe('landing form preference', () => {
 
     await expect(page).toHaveURL(`${nectarUrl}/?home=1`);
     await expect(homePage.activeTab).toHaveAttribute('value', 'modern-form');
+    expect(trace.landingStatuses).toEqual([200]);
     expect(trace.landingRedirects).toEqual([]);
+  });
+
+  test('a discipline deep link is not hijacked by a stored Classic preference', async ({
+    page,
+    classicFormPage,
+    homePage,
+    nectarUrl,
+  }) => {
+    await classicFormPage.goto();
+    await expect(classicFormPage.activeTab).toHaveAttribute('value', 'classic-form');
+
+    const trace = traceNavigations(page, nectarUrl);
+    await page.goto(`${nectarUrl}/earth`);
+
+    await expect(homePage.earthScienceBackdrop).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/');
+    expect(trace.landingStatuses).toEqual([200]);
+    expect(trace.landingRedirects).toEqual([]);
+  });
+
+  test('an unrecognised forceMode still honors the stored Classic preference', async ({
+    page,
+    classicFormPage,
+    homePage,
+    nectarUrl,
+  }) => {
+    await classicFormPage.goto();
+    await expect(classicFormPage.activeTab).toHaveAttribute('value', 'classic-form');
+
+    const trace = traceNavigations(page, nectarUrl);
+    await homePage.gotoWithParams('?forceMode=garbage');
+
+    expect(new URL(page.url()).pathname).toBe('/classic-form');
+    expect(trace.landingRedirects).toEqual(['/classic-form?forceMode=garbage']);
   });
 
   test('the Classic field snapshot survives arriving by redirect', async ({
@@ -144,6 +192,7 @@ test.describe('landing form preference', () => {
     const restarted = await browser.newContext({ storageState });
     try {
       const restartedPage = await restarted.newPage();
+      const restartedClassicForm = new ClassicFormPage(restartedPage, restarted, nectarUrl);
       const trace = traceNavigations(restartedPage, nectarUrl);
       await restartedPage.goto(`${nectarUrl}/`, { waitUntil: 'networkidle' });
 
@@ -152,7 +201,7 @@ test.describe('landing form preference', () => {
 
       await restartedPage.waitForTimeout(3000);
       await expect(restartedPage).toHaveURL(`${nectarUrl}/classic-form`);
-      await expect(restartedPage.getByTestId('active-tab')).toHaveAttribute('value', 'classic-form');
+      await expect(restartedClassicForm.activeTab).toHaveAttribute('value', 'classic-form');
     } finally {
       await restarted.close();
     }
