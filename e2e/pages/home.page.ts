@@ -28,6 +28,10 @@ export class HomePage extends BasePage {
     return this.page.locator('[data-tour="classic-form-tab"]');
   }
 
+  get earthScienceBackdrop(): Locator {
+    return this.page.getByAltText('Zoomed out Earth');
+  }
+
   async activeTabValue(): Promise<string | null> {
     return this.activeTab.getAttribute('value');
   }
