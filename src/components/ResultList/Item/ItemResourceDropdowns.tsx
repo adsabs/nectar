@@ -23,6 +23,7 @@ import { CopyMenuItem } from '@/components/CopyButton';
 import { useGetExportCitation } from '@/api/export/export';
 import { getBibtexExportParams } from '@/api/export/getBibtexExportParams';
 import { useCitationFormat } from '@/lib/useCitationFormat';
+import { useExternalLinkTarget } from '@/lib/useExternalLinkTarget';
 import { useSettings } from '@/lib/useSettings';
 import { sendGTMEvent } from '@next/third-parties/google';
 import { closeFullTextTimingSpan } from '@/lib/performance';
@@ -49,6 +50,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
   const [isDataOpen, setIsDataOpen] = useState(false);
   const { settings } = useSettings();
   const { format } = useCitationFormat();
+  const externalLinkTarget = useExternalLinkTarget();
 
   const { data: citationData } = useGetExportCitation(
     {
@@ -147,7 +149,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
         ...(rank !== undefined && { rank }),
       });
       closeFullTextTimingSpan();
-      window.open(item.path, '_blank', 'noopener');
+      window.open(item.path, externalLinkTarget, 'noopener');
     }
   };
 
@@ -163,7 +165,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
     const id = e.currentTarget.dataset['id'];
     const path = dataProductItems.find((item) => id === item.id)?.path;
     if (isBrowser() && path) {
-      window.open(path, '_blank', 'noopener');
+      window.open(path, externalLinkTarget, 'noopener');
     }
   };
 
