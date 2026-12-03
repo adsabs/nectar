@@ -159,6 +159,31 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)).toBeNull();
   });
 
+  test('suppresses the redirect for a discipline forceMode entry', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' }, { forceMode: 'earth' });
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)).toBeNull();
+  });
+
+  test('still redirects when forceMode names no known discipline', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' }, { forceMode: 'garbage' });
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)?.destination).toBe('/classic-form?forceMode=garbage');
+  });
+
+  test('does not record a preference for a discipline forceMode entry', async () => {
+    const { ctx, save } = getMockContext({ landingForm: 'classic' }, { forceMode: 'earth' });
+
+    await landingGSSP(ctx);
+
+    expect(ctx.req.session.landingForm).toBe('classic');
+    expect(save).not.toHaveBeenCalled();
+  });
+
   test('still injects session-derived app state when it does not redirect', async () => {
     const { ctx } = getMockContext({ landingForm: 'modern' });
 
