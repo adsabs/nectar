@@ -87,6 +87,15 @@ const fromManifest = (format: IExportFormat): ResolvedCitationFormat => {
   };
 };
 
+const resolvedCustomFormat = (saved: CustomFormat): ResolvedCitationFormat => ({
+  id: 'custom',
+  name: saved.name,
+  asHtml: false,
+  isInModal: false,
+  customFormat: saved.code,
+  customFormatId: saved.id,
+});
+
 const disciplineDefault = (appMode: AppMode, formats: IExportFormat[]): ResolvedCitationFormat => {
   const id = DISCIPLINE_CITATION_DEFAULTS[appMode];
   const option = findById(formats, id);
@@ -120,18 +129,7 @@ export const resolveCopyCitationOverride = (input: ResolveCopyCitationOverrideIn
   if (id === 'custom') {
     const saved = input.customFormats?.[0];
 
-    if (!saved) {
-      return null;
-    }
-
-    return {
-      id: 'custom',
-      name: saved.name,
-      asHtml: false,
-      isInModal: false,
-      customFormat: saved.code,
-      customFormatId: saved.id,
-    };
+    return saved ? resolvedCustomFormat(saved) : null;
   }
 
   const option = findById(input.formats, id);
@@ -169,12 +167,5 @@ export const resolveCitationFormat = (input: ResolveCitationFormatInput): Resolv
     return disciplineDefault(appMode, formats);
   }
 
-  return {
-    id: 'custom',
-    name: saved.name,
-    asHtml: false,
-    isInModal: false,
-    customFormat: saved.code,
-    customFormatId: saved.id,
-  };
+  return resolvedCustomFormat(saved);
 };

@@ -94,7 +94,7 @@ const reducer: Reducer<UserDataSetterState, UserDataSetterEvent> = (state, actio
   }
 };
 
-const defaultFormatSettingsKeys = [UserDataKeys.DEFAULT_EXPORT_FORMAT];
+export const defaultFormatSettingsKeys = [UserDataKeys.DEFAULT_EXPORT_FORMAT, UserDataKeys.DEFAULT_CITATION_FORMAT];
 
 const customFormatsSettingsKeys = [UserDataKeys.CUSTOM_FORMATS];
 
