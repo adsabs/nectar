@@ -48,7 +48,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
   const [isRefsOpen, setIsRefsOpen] = useState(false);
   const [isDataOpen, setIsDataOpen] = useState(false);
   const { settings } = useSettings();
-  const { format } = useCitationFormat();
+  const { copyFormat: format } = useCitationFormat();
 
   const { data: citationData } = useGetExportCitation(
     {
