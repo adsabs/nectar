@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@/test-utils';
+import { act, fireEvent, render, waitFor } from '@/test-utils';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AbstractCitationModal } from './AbstractCitationModal';
 import { IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   useSession: vi.fn(() => ({ isAuthenticated: false })),
   useCitationFormat: vi.fn(),
   useGetExportCitation: vi.fn<(params: IExportApiParams, options?: { enabled?: boolean }) => CitationQueryResult>(),
+  copyToClipboard: vi.fn<() => Promise<void>>(),
 }));
 
 vi.mock('@/lib/useSettings', () => ({ useSettings: mocks.useSettings }));
@@ -42,12 +43,15 @@ vi.mock('@/lib/useCitationFormat', () => ({ useCitationFormat: mocks.useCitation
 vi.mock('@/api/export/export', () => ({
   useGetExportCitation: mocks.useGetExportCitation,
 }));
+vi.mock('@/lib/clipboard', () => ({ copyToClipboard: mocks.copyToClipboard }));
 
 const requestedFormats = (): string[] =>
   mocks.useGetExportCitation.mock.calls.map((call) => String(call[0]?.format ?? ''));
 
 describe('AbstractCitationModal', () => {
   beforeEach(() => {
+    mocks.copyToClipboard.mockReset();
+    mocks.copyToClipboard.mockResolvedValue(undefined);
     mocks.useGetExportCitation.mockReset();
     mocks.useGetExportCitation.mockReturnValue({
       data: { export: '' },
@@ -282,5 +286,62 @@ describe('AbstractCitationModal', () => {
     const { getByRole } = render(<AbstractCitationModal isOpen onClose={vi.fn()} bibcode="2020ApJ...123..456A" />);
 
     expect(getByRole('link', { name: /copy citation settings/i })).toHaveAttribute('href', '/user/settings/export');
+  });
+
+  describe('copying dismisses the modal', () => {
+    const COPY = 'copy to clipboard';
+
+    const settle = async (): Promise<void> => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    };
+
+    test('closes once the write resolves', async () => {
+      const onClose = vi.fn();
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(mocks.copyToClipboard).toHaveBeenCalledTimes(1);
+    });
+
+    test('stays open when the write is refused, so the failure stays on screen', async () => {
+      mocks.copyToClipboard.mockRejectedValue(new Error('NotAllowedError'));
+      const onClose = vi.fn();
+      const { getByRole, user, findByRole } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+      await settle();
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(await findByRole('status')).toHaveTextContent('Copy failed');
+    });
+
+    test('does not close before the write resolves', async () => {
+      let release!: () => void;
+      mocks.copyToClipboard.mockReturnValue(
+        new Promise<void>((resolve) => {
+          release = () => resolve();
+        }),
+      );
+      const onClose = vi.fn();
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      expect(onClose).not.toHaveBeenCalled();
+
+      release();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    });
   });
 });

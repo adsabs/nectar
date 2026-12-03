@@ -120,6 +120,7 @@ export const AbstractCitationModal = ({
                     asHtml={selectedOption.type === 'HTML'}
                     colorScheme="blue"
                     variant="solid"
+                    onCopyComplete={onClose}
                   />
                 </Flex>
               </>
