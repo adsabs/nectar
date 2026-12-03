@@ -341,6 +341,58 @@ describe('the last separate selection survives an accidental toggle (copy-overri
   });
 });
 
+describe('the disclosure is wired for assistive tech (copy-override criterion 8)', () => {
+  const REGION = 'copy-citation-format-field';
+
+  test('the control is a native checkbox carrying its label as its accessible name', () => {
+    const panel = renderPanel();
+
+    expect(panel.checkbox().tagName).toBe('INPUT');
+    expect(panel.checkbox()).toHaveAttribute('type', 'checkbox');
+  });
+
+  test('the checkbox names the region it controls and reports it collapsed', () => {
+    const panel = renderPanel();
+
+    expect(panel.checkbox()).toHaveAttribute('aria-controls', REGION);
+    expect(panel.checkbox()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('the controlled region is absent while collapsed and present once expanded', async () => {
+    const panel = renderPanel();
+
+    expect(document.getElementById(REGION)).toBeNull();
+
+    await panel.toggle();
+
+    expect(document.getElementById(REGION)).not.toBeNull();
+    expect(panel.checkbox()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('the selector is out of the accessibility tree while collapsed', () => {
+    const panel = renderPanel();
+
+    expect(panel.queryByRole('combobox', { name: 'Copy Citation Format' })).not.toBeInTheDocument();
+  });
+
+  test('focus stays on the checkbox when the field appears', async () => {
+    const panel = renderPanel();
+
+    await panel.toggle();
+
+    expect(panel.checkbox()).toHaveFocus();
+  });
+
+  test('the next Tab reaches the newly revealed selector', async () => {
+    const panel = renderPanel();
+
+    await panel.toggle();
+    await panel.user.tab();
+
+    expect(panel.getByRole('combobox', { name: 'Copy Citation Format' })).toHaveFocus();
+  });
+});
+
 describe('a reset landing in the settings cache (copy-override criterion 6)', () => {
   test('unchecks the box and hides the selector', () => {
     const panel = renderPanel({ exportLabel: 'BibTeX', stored: encodeCopyCitationOverride('aastex') });

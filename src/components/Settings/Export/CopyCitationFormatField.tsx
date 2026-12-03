@@ -55,7 +55,11 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
       <Text size="md" fontWeight="bold">
         Copy Citation
       </Text>
-      <Checkbox isChecked={overrideId !== null} onChange={handleToggle}>
+      <Checkbox
+        isChecked={overrideId !== null}
+        onChange={handleToggle}
+        inputProps={{ 'aria-controls': 'copy-citation-format-field', 'aria-expanded': overrideId !== null }}
+      >
         Use a different format for Copy Citation
       </Checkbox>
       {overrideId === null ? (
@@ -63,7 +67,7 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
           {`Uses ${exportFormatOption.label}, matching your default export format.`}
         </Text>
       ) : (
-        <Box pl={{ base: 3, md: 6 }} borderLeftWidth="2px" borderColor="gray.200">
+        <Box id="copy-citation-format-field" pl={{ base: 3, md: 6 }} borderLeftWidth="2px" borderColor="gray.200">
           <Select<ExportFormatOption>
             name="copyCitationFormat"
             label="Copy Citation Format"
