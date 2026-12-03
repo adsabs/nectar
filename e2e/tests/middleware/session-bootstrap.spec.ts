@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures/nectar.fixture';
 import { extractCookie } from '../../fixtures/helpers';
+import { landedUrl } from '../../fixtures/navigation';
 
 test.describe('Session Bootstrap (Suite B)', () => {
   test.beforeEach(async ({ searchPage, resetStub }) => {
@@ -66,12 +67,13 @@ test.describe('Session Bootstrap (Suite B)', () => {
     expect(data.calls.some((call: { endpoint: string }) => call.endpoint === '/accounts/bootstrap')).toBe(true);
   });
 
-  test('B4: Bootstrap failure redirects to home with notify param', async ({ page, searchPage }) => {
+  test('B4: Bootstrap failure redirects to home with notify param', async ({ searchPage }) => {
     await searchPage.addSessionCookie('test-session');
     await searchPage.setScenarioHeader('bootstrap-failure');
 
-    await searchPage.goto({ waitUntil: 'load' });
+    const landed = landedUrl(await searchPage.goto({ waitUntil: 'load' }));
 
-    await page.waitForURL(/\/\?notify=api-connect-failed/);
+    expect(landed.pathname).toBe('/');
+    expect(landed.searchParams.get('notify')).toBe('api-connect-failed');
   });
 });
