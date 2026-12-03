@@ -2,6 +2,7 @@ import { ChangeEvent, Dispatch, useState } from 'react';
 import { Box, Checkbox, Stack, Text } from '@chakra-ui/react';
 
 import { encodeCopyCitationOverride, resolveCopyCitationOverride } from '@/lib/citationFormat';
+import { useColorModeColors } from '@/lib/useColorModeColors';
 import { ExportFormatOption, useExportFormats } from '@/lib/useExportFormats';
 import { useSettings } from '@/lib/useSettings';
 import { Select } from '@/components/Select';
@@ -14,6 +15,7 @@ export interface ICopyCitationFormatFieldProps {
 }
 
 export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyCitationFormatFieldProps) => {
+  const colors = useColorModeColors();
   const { settings: userSettings } = useSettings({ suspense: false });
   const { formatOptions, getFormatOptionById, format: manifestFormats } = useExportFormats();
 
@@ -67,7 +69,7 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
           {`Uses ${exportFormatOption.label}, matching your default export format.`}
         </Text>
       ) : (
-        <Box id="copy-citation-format-field" pl={{ base: 3, md: 6 }} borderLeftWidth="2px" borderColor="gray.200">
+        <Box id="copy-citation-format-field" pl={{ base: 3, md: 6 }} borderLeftWidth="2px" borderColor={colors.border}>
           <Select<ExportFormatOption>
             name="copyCitationFormat"
             label="Copy Citation Format"
