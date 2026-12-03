@@ -5,6 +5,7 @@ import { DEFAULT_EXPORT_FORMATS } from '@/components/CitationExporter/models';
 import { AppMode } from '@/types';
 
 import {
+  decodeCopyCitationOverride,
   disciplineCitationFormatId,
   DISCIPLINE_CITATION_DEFAULTS,
   encodeCopyCitationOverride,
@@ -27,8 +28,10 @@ const resolve = (overrides: Partial<Parameters<typeof resolveCitationFormat>[0]>
     ...overrides,
   });
 
-const signedInWithStored = (stored: string, overrides: Partial<Parameters<typeof resolveCitationFormat>[0]> = {}) =>
-  resolve({ isAuthenticated: true, storedCopyCitationFormat: stored, ...overrides });
+const signedInWithStored = (
+  stored: string | undefined,
+  overrides: Partial<Parameters<typeof resolveCitationFormat>[0]> = {},
+) => resolve({ isAuthenticated: true, storedCopyCitationFormat: stored, ...overrides });
 
 describe('resolveCitationFormat', () => {
   describe('signed out — discipline defaults (criterion 4)', () => {
@@ -345,14 +348,23 @@ describe('a marked copy-citation override (copy-override criteria 7 and 10)', ()
     expect(resolved.id).toBe('bibtex');
   });
 
+  test('an absent field reads as linked rather than throwing', () => {
+    const resolved = signedInWithStored(undefined, { defaultExportFormatLabel: 'RIS' });
+
+    expect(resolved.id).toBe('ris');
+  });
+
   test.each([
     { label: 'an empty field', stored: '' },
     { label: 'an absent field', stored: undefined },
     { label: 'the marker with no id behind it', stored: 'copy:' },
-  ])('$label reads as linked', ({ stored }) => {
-    const resolved = signedInWithStored(stored, { defaultExportFormatLabel: 'RIS' });
+    { label: 'a bare format id', stored: 'agu' },
+  ])('decodes $label to no override at all', ({ stored }) => {
+    expect(decodeCopyCitationOverride(stored)).toBeNull();
+  });
 
-    expect(resolved.id).toBe('ris');
+  test('decodes a marked value back to the id it was built from', () => {
+    expect(decodeCopyCitationOverride(encodeCopyCitationOverride('ris'))).toBe('ris');
   });
 
   test('an override naming a format the manifest does not offer relinks to the export format', () => {

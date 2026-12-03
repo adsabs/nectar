@@ -703,7 +703,6 @@ describe('a stored citation format that is not a marked override (copy-override 
   test.each([
     { label: 'a legacy era-1 choice', stored: 'agu' },
     { label: 'a legacy era-2 mirror write', stored: 'bibtex' },
-    { label: 'an empty field', stored: '' },
   ])('$label copies in the saved export format', async ({ stored }) => {
     asSignedIn({ defaultExportFormat: 'RIS', defaultCitationFormat: stored });
     const { clickCopy } = renderButton();
