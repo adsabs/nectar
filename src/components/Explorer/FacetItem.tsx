@@ -174,7 +174,7 @@ export const FacetItem = ({
           <Flex gap={4} width="full" flexWrap="wrap">
             {databaseFacets.map((d) => (
               <RadioCard
-                key={`disc-${d.label}`}
+                key={`database-${d.label}`}
                 facet={d}
                 recordCount={
                   databaseFacetCountData?.[explorerCollections.database.facetField].buckets.find(
@@ -194,7 +194,7 @@ export const FacetItem = ({
               </Text>
               {databases[primaryDatabase].subset.map((subdb) => (
                 <RadioCard
-                  key={`disc-${databases[subdb].label}`}
+                  key={`database-${databases[subdb].label}`}
                   facet={databases[subdb]}
                   recordCount={
                     databaseFacetCountData?.[explorerCollections.database.facetField].buckets.find(

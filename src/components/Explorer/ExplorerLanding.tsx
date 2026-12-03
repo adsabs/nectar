@@ -15,7 +15,7 @@ import { bibgroupDetails } from './data/bibgroup_data';
 export const ExplorerLanding = () => {
   const router = useRouter();
 
-  // disciplines
+  // databases
   const {
     data: databaseData,
     isError: isDatabaseError,
@@ -99,12 +99,12 @@ export const ExplorerLanding = () => {
             {explorerCollections.database.label}
           </Heading>
           <Flex gap={4} width="full" flexWrap="wrap">
-            {explorerFacets.database.map((discipline) => (
+            {explorerFacets.database.map((database) => (
               <Card
-                key={`discipline-${discipline.label}`}
+                key={`database-${database.label}`}
                 minW={200}
                 minH={150}
-                bgImage={`url('${discipline.image}')`}
+                bgImage={`url('${database.image}')`}
                 bgSize="cover"
                 bgPosition="center"
                 flex={1}
@@ -126,11 +126,11 @@ export const ExplorerLanding = () => {
                   _before: { opacity: 0 }, // Fades out the dark overlay
                 }}
                 tabIndex={0}
-                onClick={() => handleSelectFacet(explorerCollections.database.id, discipline.facetKey)}
+                onClick={() => handleSelectFacet(explorerCollections.database.id, database.facetKey)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleSelectFacet(explorerCollections.database.id, discipline.facetKey);
+                    handleSelectFacet(explorerCollections.database.id, database.facetKey);
                   }
                 }}
               >
@@ -138,12 +138,12 @@ export const ExplorerLanding = () => {
                   <Flex justifyContent="space-between" alignItems="end" w="100%">
                     <Flex direction="column">
                       <Text fontSize="lg" fontWeight="bold">
-                        {discipline.label}
+                        {database.label}
                       </Text>
                       {!isDatabaseLoading && !isDatabaseError && (
                         <Text fontSize="sm" fontWeight="normal">
                           {kFormatNumber(
-                            databaseData.database.buckets.find((db) => db.val === discipline.id)?.count || 0,
+                            databaseData.database.buckets.find((db) => db.val === database.id)?.count || 0,
                           )}{' '}
                           records
                         </Text>

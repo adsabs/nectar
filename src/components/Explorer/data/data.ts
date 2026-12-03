@@ -8,14 +8,14 @@ export const explorerCollections: Record<IExplorerCollection['id'], IExplorerCol
   database: {
     id: 'database',
     facetField: 'database',
-    label: 'Discipline',
+    label: 'Collections',
     searchQueryField: 'database',
     facetSearchParams: { field: 'database', level: 'root' },
   },
   doctype: {
     id: 'doctype',
     facetField: 'doctype_facet_hier',
-    label: 'Record Type',
+    label: 'Record Types',
     searchQueryField: 'doctype',
     image: '/images/browse/doctype.jpg',
     facetSearchParams: { field: 'doctype_facet_hier', level: 'child' },
@@ -24,7 +24,7 @@ export const explorerCollections: Record<IExplorerCollection['id'], IExplorerCol
   bibgroup: {
     id: 'bibgroup',
     facetField: 'bibgroup_facet',
-    label: 'Curated Bibliography',
+    label: 'Curated Bibliographies',
     searchQueryField: 'bibgroup',
     image: '/images/browse/bibgroup.jpg',
     facetSearchParams: { field: 'bibgroup_facet', level: 'root' },
@@ -32,7 +32,7 @@ export const explorerCollections: Record<IExplorerCollection['id'], IExplorerCol
   data: {
     id: 'data',
     facetField: 'data_facet',
-    label: 'Records linked to scientific archives',
+    label: 'Records Linked to Scientific Archives',
     searchQueryField: 'data',
     image: '/images/browse/datacollection.jpg',
     facetSearchParams: { field: 'data_facet', level: 'root' },
@@ -46,7 +46,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'astronomy',
     searchQueryValue: 'astronomy',
     label: 'Astronomy',
-    image: '/images/browse/discipline/astronomy.jpg',
+    image: '/images/browse/database/astronomy.jpg',
     subset: ['astrophysics', 'heliophysics', 'planetary'],
   },
   physics: {
@@ -54,7 +54,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'physics',
     searchQueryValue: 'physics',
     label: 'Physics',
-    image: '/images/browse/discipline/physics.jpg',
+    image: '/images/browse/database/physics.jpg',
     subset: [],
   },
   earthscience: {
@@ -62,7 +62,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'earthscience',
     searchQueryValue: 'earthscience',
     label: 'Earth Science',
-    image: '/images/browse/discipline/earth-science.jpg',
+    image: '/images/browse/database/earth-science.jpg',
     subset: [],
   },
   general: {
@@ -70,7 +70,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'general',
     searchQueryValue: 'general',
     label: 'Other Science',
-    image: '/images/browse/discipline/general-science.jpg',
+    image: '/images/browse/database/general-science.jpg',
     subset: [],
   },
   astrophysics: {
@@ -78,7 +78,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'astrophysics',
     searchQueryValue: 'astrophysics',
     label: 'Astrophysics',
-    image: '/images/browse/discipline/astrophysics.jpg',
+    image: '/images/browse/database/astrophysics.jpg',
     subset: [],
   },
   heliophysics: {
@@ -86,7 +86,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'heliophysics',
     searchQueryValue: 'heliophysics',
     label: 'Heliophysics',
-    image: '/images/browse/discipline/heliophysics.jpg',
+    image: '/images/browse/database/heliophysics.jpg',
     subset: [],
   },
   planetary: {
@@ -94,7 +94,7 @@ export const databases: Record<IExplorerFacet['id'], IExplorerFacet> = {
     facetKey: 'planetary',
     searchQueryValue: 'planetary',
     label: 'Planetary Science',
-    image: '/images/browse/discipline/planetary-science.jpg',
+    image: '/images/browse/database/planetary-science.jpg',
     subset: [],
   },
 };

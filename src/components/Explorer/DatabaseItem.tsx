@@ -112,7 +112,7 @@ export const DatabaseItem = ({ facetValue }: { facetValue: IExplorerFacet['searc
             <Flex gap={4} width="full" flexWrap="wrap">
               {subFacets.map((d) => (
                 <RadioCard
-                  key={`disc-${d.label}`}
+                  key={`database-${d.label}`}
                   facet={d}
                   recordCount={
                     countData?.[collection.facetField].buckets.find((db) => db.val === d.facetKey)?.count || 0

@@ -13,10 +13,10 @@ const BrowsePage: NextPage = () => {
 
   const facet = Array.isArray(router.query.facet) ? router.query.facet[0] : router.query.facet;
 
-  const database = Array.isArray(router.query.disc)
-    ? router.query.disc.slice(0, 2)
-    : router.query.disc
-    ? [router.query.disc]
+  const database = Array.isArray(router.query.database)
+    ? router.query.database.slice(0, 2)
+    : router.query.database
+    ? [router.query.database]
     : null;
 
   return (
