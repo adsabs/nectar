@@ -405,7 +405,7 @@ const SearchPage: NextPage = () => {
               <SearchBar isLoading={loading} showBackLinkAs="new_search" />
               <Flex align="center" wrap="wrap" gap={2}>
                 <NumFound count={data?.response?.numFound} isLoading={loading} />
-                <CompatModeBadge isCompatMode={urlAdsCompat === '1'} />
+                <CompatModeBadge isCompatMode={urlAdsCompat === '1'} ml="auto" />
               </Flex>
             </Flex>
             <FacetFilters mt="2" />
