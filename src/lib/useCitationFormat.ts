@@ -35,8 +35,16 @@ export const useCitationFormat = (): UseCitationFormatResult => {
         customFormats: settings.customFormats,
         appMode,
         formats,
+        storedCopyCitationFormat: settings.defaultCitationFormat,
       }),
-    [isAuthenticated, settings.defaultExportFormat, settings.customFormats, appMode, formats],
+    [
+      isAuthenticated,
+      settings.defaultExportFormat,
+      settings.customFormats,
+      appMode,
+      formats,
+      settings.defaultCitationFormat,
+    ],
   );
 
   const resolveWithSettings = useCallback(
@@ -47,6 +55,7 @@ export const useCitationFormat = (): UseCitationFormatResult => {
         customFormats: freshSettings.customFormats,
         appMode,
         formats,
+        storedCopyCitationFormat: freshSettings.defaultCitationFormat,
       }),
     [appMode, formats],
   );

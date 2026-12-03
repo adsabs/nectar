@@ -26,9 +26,24 @@ export interface ResolveCitationFormatInput {
   customFormats: CustomFormat[];
   appMode: AppMode;
   formats: IExportFormat[];
+  storedCopyCitationFormat?: string;
 }
 
 const FALLBACK_CITATION_FORMAT_ID = 'agu';
+
+const COPY_CITATION_OVERRIDE_PREFIX = 'copy:';
+
+export const encodeCopyCitationOverride = (formatId: string): string => `${COPY_CITATION_OVERRIDE_PREFIX}${formatId}`;
+
+export const decodeCopyCitationOverride = (stored: string | undefined | null): string | null => {
+  if (!stored || !stored.startsWith(COPY_CITATION_OVERRIDE_PREFIX)) {
+    return null;
+  }
+
+  const id = stored.slice(COPY_CITATION_OVERRIDE_PREFIX.length);
+
+  return id === '' ? null : id;
+};
 
 const disciplineDefaultsById = DISCIPLINE_CITATION_DEFAULTS as Record<string, string>;
 
@@ -89,11 +104,53 @@ const disciplineDefault = (appMode: AppMode, formats: IExportFormat[]): Resolved
   return { id, name: id, asHtml: false, isInModal: false };
 };
 
+export interface ResolveCopyCitationOverrideInput {
+  stored?: string;
+  customFormats: CustomFormat[];
+  formats: IExportFormat[];
+}
+
+export const resolveCopyCitationOverride = (input: ResolveCopyCitationOverrideInput): ResolvedCitationFormat | null => {
+  const id = decodeCopyCitationOverride(input.stored);
+
+  if (id === null) {
+    return null;
+  }
+
+  if (id === 'custom') {
+    const saved = input.customFormats?.[0];
+
+    if (!saved) {
+      return null;
+    }
+
+    return {
+      id: 'custom',
+      name: saved.name,
+      asHtml: false,
+      isInModal: false,
+      customFormat: saved.code,
+      customFormatId: saved.id,
+    };
+  }
+
+  const option = findById(input.formats, id);
+
+  return option ? fromManifest(option) : null;
+};
+
 export const resolveCitationFormat = (input: ResolveCitationFormatInput): ResolvedCitationFormat => {
-  const { isAuthenticated, defaultExportFormatLabel, customFormats, appMode, formats } = input;
+  const { isAuthenticated, defaultExportFormatLabel, customFormats, appMode, formats, storedCopyCitationFormat } =
+    input;
 
   if (!isAuthenticated) {
     return disciplineDefault(appMode, formats);
+  }
+
+  const override = resolveCopyCitationOverride({ stored: storedCopyCitationFormat, customFormats, formats });
+
+  if (override) {
+    return override;
   }
 
   const option = findByName(formats, defaultExportFormatLabel);
