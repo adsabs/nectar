@@ -66,10 +66,11 @@ export const RadioCard = ({
     >
       <CardBody
         display="flex"
-        alignItems="end"
+        alignItems="center"
         position="relative"
         zIndex={1}
         color={useBackgroundImage ? 'white' : selected ? colors.pillText : colors.text}
+        p={size === 'sm' ? 2 : size === 'md' ? 3 : 4}
       >
         <Flex justifyContent="space-between" alignItems="end" w="100%">
           <Flex direction="column">
