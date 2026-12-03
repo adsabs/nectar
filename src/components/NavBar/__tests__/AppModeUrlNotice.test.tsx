@@ -117,8 +117,7 @@ describe('AppModeUrlNotice', () => {
     await user.click(getByTestId('app-mode-url-notice-switch-back'));
 
     const target = vi.mocked(mockRouter.push).mock.calls[0][0] as string;
-    expect(target).not.toBe('/');
-    expect(target).toContain('home=1');
+    expect(target).toBe(HOME_SUPPRESS_URL);
   });
 
   test('does nothing when URL param is missing', async () => {

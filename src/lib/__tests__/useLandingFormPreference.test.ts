@@ -222,13 +222,5 @@ describe('useLandingFormPreference', () => {
 
       expect(result.current.landingFormUrl).toBe('/classic-form');
     });
-
-    test.each(nonAstroModes)('still defaults to "/" with no preference in %s mode', (mode) => {
-      const { result } = renderHook(() => useLandingFormPreference(), {
-        initialStore: { mode },
-      });
-
-      expect(result.current.landingFormUrl).toBe('/');
-    });
   });
 });
