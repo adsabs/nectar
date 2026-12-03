@@ -1,6 +1,6 @@
 import { SimpleLink } from '@/components/SimpleLink';
 import { Box, Flex, Heading, HStack, Text } from '@chakra-ui/react';
-import { databases, explorerCollections } from './data';
+import { databases, explorerCollections } from './data/data';
 import { useGetSearchFacetJSON } from '@/api/search/search';
 import { getSearchFacetParams } from '../SearchFacet/useGetFacetData';
 import { allRecordsQuery, makeDataGroupSearchLink, makeJournalSearchLink, searchFacetDefaultParams } from './helpers';
@@ -10,12 +10,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { FeaturedPapers } from './FeaturedPapers';
 import { FacetFieldTable } from './FacetFieldTable';
 import { applyFiltersToQuery, parseTitleFromKey } from '../SearchFacet/helpers';
-import { SubFacetCard } from './SubFacetCard';
+import { RadioCard } from './RadioCard';
 import { IExplorerCollection } from './types';
 import { OverTimeChart } from './OverTimeChart';
-import { doctypeDetails, doctypeSearchParamsMap } from './doctype_data';
-import { dataDetails } from './data_data';
-import { bibgroupDetails } from './bibgroup_data';
+import { doctypeDetails, doctypeSearchParamsMap } from './data/doctype_data';
+import { dataDetails } from './data/data_data';
+import { bibgroupDetails } from './data/bibgroup_data';
 
 const databaseFacetIds = ['astronomy', 'physics', 'earthscience', 'general'];
 
@@ -173,7 +173,7 @@ export const FacetItem = ({
           </Heading>
           <Flex gap={4} width="full" flexWrap="wrap">
             {databaseFacets.map((d) => (
-              <SubFacetCard
+              <RadioCard
                 key={`disc-${d.label}`}
                 facet={d}
                 recordCount={
@@ -183,6 +183,7 @@ export const FacetItem = ({
                 }
                 selected={d.facetKey === primaryDatabase}
                 onSelect={handleSelectDatabase}
+                useBackgroundImage
               />
             ))}
           </Flex>
@@ -192,7 +193,7 @@ export const FacetItem = ({
                 {`${databases[primaryDatabase].label} > `}
               </Text>
               {databases[primaryDatabase].subset.map((subdb) => (
-                <SubFacetCard
+                <RadioCard
                   key={`disc-${databases[subdb].label}`}
                   facet={databases[subdb]}
                   recordCount={
@@ -202,7 +203,6 @@ export const FacetItem = ({
                   }
                   selected={databases[subdb].facetKey === secondaryDatabase}
                   onSelect={handleSelectSecondaryDatabase}
-                  useBackgroundImage={false}
                 />
               ))}
             </Flex>

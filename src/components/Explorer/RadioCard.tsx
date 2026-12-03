@@ -4,18 +4,22 @@ import { Box, Card, CardBody, CardProps, Flex, Text } from '@chakra-ui/react';
 import { useColorModeColors } from '@/lib/useColorModeColors';
 import { IExplorerFacet } from './types';
 
-export const SubFacetCard = ({
+export const RadioCard = ({
   facet,
   recordCount,
   selected,
   onSelect,
-  useBackgroundImage = true,
+  useIcon = false,
+  useBackgroundImage = false,
+  size = 'lg',
   ...cardProps
 }: Omit<CardProps, 'onSelect'> & {
   facet: IExplorerFacet;
-  recordCount: number;
+  recordCount?: number;
   selected: boolean;
   onSelect: (id: IExplorerFacet['id']) => void;
+  useIcon?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   useBackgroundImage?: boolean;
 }) => {
   const colors = useColorModeColors();
@@ -69,72 +73,21 @@ export const SubFacetCard = ({
       >
         <Flex justifyContent="space-between" alignItems="end" w="100%">
           <Flex direction="column">
-            <Text fontSize="lg" fontWeight="bold">
-              {facet.label}
-            </Text>
-            <Text fontSize="sm" fontWeight="normal">
-              {kFormatNumber(recordCount)} records
-            </Text>
+            <Flex w="100%" alignItems="center">
+              {useIcon && <Box as={facet.icon} boxSize={12} mr={4} flexShrink={0} aria-hidden />}
+              <Text fontSize={size} fontWeight="bold">
+                {facet.label}
+              </Text>
+            </Flex>
+            {recordCount && (
+              <Text fontSize="sm" fontWeight="normal">
+                {kFormatNumber(recordCount)} records
+              </Text>
+            )}
           </Flex>
           {selected && useBackgroundImage && (
             <CheckCircleIcon boxSize={6} color={colors.highlightBackground} aria-hidden />
           )}
-        </Flex>
-      </CardBody>
-    </Card>
-  );
-};
-
-export const SubFacetSimpleCard = ({
-  facet,
-  selected,
-  onSelect,
-}: {
-  facet: IExplorerFacet;
-  selected: boolean;
-  onSelect: (id: IExplorerFacet['id']) => void;
-}) => {
-  const colors = useColorModeColors();
-
-  return (
-    <Card
-      minW={200}
-      minH={20}
-      flex={1}
-      cursor="pointer"
-      transition="all 0.3s ease-in-out"
-      position="relative"
-      overflow="hidden"
-      backgroundColor={selected ? colors.highlightBackground : 'transparent'}
-      _before={{
-        content: '""',
-        position: 'absolute',
-        inset: 0,
-        transition: 'opacity 0.2s ease-in-out',
-      }}
-      _hover={{
-        transform: 'scale(1.05)',
-        zIndex: 1,
-        boxShadow: 'xl',
-      }}
-      tabIndex={0}
-      onClick={() => onSelect(facet.id)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(facet.id);
-        }
-      }}
-      aria-selected={selected}
-    >
-      <CardBody display="flex" position="relative" zIndex={1}>
-        <Flex w="100%" alignItems="center">
-          <Box as={facet.icon} boxSize={12} mr={4} flexShrink={0} aria-hidden />
-          <Flex direction="column">
-            <Text fontSize="lg" fontWeight="bold">
-              {facet.label}
-            </Text>
-          </Flex>
         </Flex>
       </CardBody>
     </Card>

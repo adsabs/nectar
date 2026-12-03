@@ -4,13 +4,13 @@ import { kFormatNumber } from '@/utils/common/formatters';
 import { ArrowForwardIcon } from '@chakra-ui/icons';
 import { Heading, Flex, Box, Card, CardBody, Text } from '@chakra-ui/react';
 import { getSearchFacetParams } from '../SearchFacet/useGetFacetData';
-import { explorerCollections, explorerFacets } from './data';
+import { explorerCollections, explorerFacets } from './data/data';
 import { IExplorerCollection } from './types';
 import { useRouter } from 'next/router';
 import { allRecordsQuery, searchFacetDefaultParams } from './helpers';
 import { CompassIcon } from '../icons/browser/CompassIcon';
-import { dataDetails } from './data_data';
-import { bibgroupDetails } from './bibgroup_data';
+import { dataDetails } from './data/data_data';
+import { bibgroupDetails } from './data/bibgroup_data';
 
 export const ExplorerLanding = () => {
   const router = useRouter();

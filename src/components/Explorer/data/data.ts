@@ -1,7 +1,7 @@
-import { IExplorerFacet, IExplorerCollection } from './types';
-import { DatasetIcon, EPrintIcon, JournalArticleIcon, SoftwareIcon } from '../icons/browser/doctype';
-import { AstroDataIcon, ClimateIcon } from '../icons/browser/data';
-import { JwstIcon, NasaIcon, SetiIcon, UsgsIcon } from '../icons/browser/bibgroup';
+import { IExplorerFacet, IExplorerCollection } from '../types';
+import { DatasetIcon, EPrintIcon, JournalArticleIcon, SoftwareIcon } from '../../icons/browser/doctype';
+import { AstroDataIcon, ClimateIcon } from '../../icons/browser/data';
+import { JwstIcon, NasaIcon, SetiIcon, UsgsIcon } from '../../icons/browser/bibgroup';
 import { dataDetails } from './data_data';
 
 export const explorerCollections: Record<IExplorerCollection['id'], IExplorerCollection> = {

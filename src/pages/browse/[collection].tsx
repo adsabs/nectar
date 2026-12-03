@@ -1,8 +1,8 @@
 import { useGetSearchFacetJSON } from '@/api/search/search';
-import { bibgroupDetails } from '@/components/Explorer/bibgroup_data';
-import { databases, explorerCollections } from '@/components/Explorer/data';
-import { dataDetails } from '@/components/Explorer/data_data';
-import { doctypeDetails } from '@/components/Explorer/doctype_data';
+import { bibgroupDetails } from '@/components/Explorer/data/bibgroup_data';
+import { databases, explorerCollections } from '@/components/Explorer/data/data';
+import { dataDetails } from '@/components/Explorer/data/data_data';
+import { doctypeDetails } from '@/components/Explorer/data/doctype_data';
 import { allRecordsQuery, searchFacetDefaultParams } from '@/components/Explorer/helpers';
 import { ExplorerCollectionID, IExplorerCollection, isExplorerCollection } from '@/components/Explorer/types';
 import { CustomInfoMessage } from '@/components/Feedbacks';
@@ -39,7 +39,7 @@ import { useDebounce } from '@/lib/useDebounce';
 import { ControlledPaginationControls } from '@/components/Pagination/ControlledPaginationControls';
 import { NumPerPageType } from '@/types';
 import { composeNextGSSP } from '@/ssr-utils';
-import { DatabaseRadio } from '@/components/Explorer/DatabaseRadio';
+import { RadioCard } from '@/components/Explorer/RadioCard';
 
 interface ICollectionPageProps {
   collection: Exclude<ExplorerCollectionID, 'database'>;
@@ -205,38 +205,38 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
             />
           </InputRightElement>
         </InputGroup>
-        <Heading as="h3" size="sm">
+        <Heading as="h3" size="md">
           Limit to Collection:
         </Heading>
         <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={{ base: 2, md: 3 }}>
           {Object.values(databaseFacets).map((db) => (
-            <DatabaseRadio
+            <RadioCard
               key={db.id}
               facet={db}
-              onClick={handleSelectDatabase}
-              isChecked={selectedDatabase === db.facetKey}
-              useBackgroundImage={true}
+              onSelect={handleSelectDatabase}
+              selected={selectedDatabase === db.facetKey}
+              useBackgroundImage
             />
           ))}
         </SimpleGrid>
         {selectedDatabase && databases[selectedDatabase]?.subset.length > 0 && (
-          <Flex width="max-content" flexWrap="wrap" gap={4} alignItems="center">
+          <Flex flexWrap="wrap" gap={4} alignItems="center">
             <Text fontSize="md" fontWeight="medium">
               {`${databases[selectedDatabase].label} > `}
             </Text>
             {databases[selectedDatabase].subset.map((subdb) => (
-              <DatabaseRadio
+              <RadioCard
                 key={databases[subdb].id}
                 facet={databases[subdb]}
-                onClick={handleSelectSecondaryDatabase}
-                isChecked={selectedSecondaryDatabase === databases[subdb].facetKey}
+                onSelect={handleSelectSecondaryDatabase}
+                selected={selectedSecondaryDatabase === databases[subdb].facetKey}
                 useBackgroundImage={false}
-                height="30px"
+                size="md"
               />
             ))}
           </Flex>
         )}
-        <Flex as="section" gap={4} width="full" flexWrap="wrap">
+        <Flex as="section" gap={4} width="full" flexWrap="wrap" mt={6}>
           {isLoading ? (
             <LoadingSkeleton />
           ) : isError ? (
