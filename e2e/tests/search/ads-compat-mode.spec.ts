@@ -139,6 +139,21 @@ test.describe('ADS compatibility mode persistence', () => {
       await expect(searchResultsPage.compatBadge).toBeVisible();
       await expect(searchResultsPage.compatBadge).toContainText(/ADS compatibility mode/i);
       await expect(searchResultsPage.compatBadge.getByRole('button')).toHaveCount(0);
+
+      await expect(searchResultsPage.resultCount).toBeVisible();
+      const badgeBox = await searchResultsPage.compatBadge.boundingBox();
+      const countBox = await searchResultsPage.resultCount.boundingBox();
+      expect(badgeBox, 'compat badge has no layout box').not.toBeNull();
+      expect(countBox, 'result count has no layout box').not.toBeNull();
+
+      if (label === 'desktop') {
+        expect(badgeBox.x).toBeGreaterThan(width / 2);
+        expect(badgeBox.x).toBeGreaterThan(countBox.x + countBox.width);
+        expect(width - (badgeBox.x + badgeBox.width)).toBeLessThan(32);
+      } else {
+        expect(badgeBox.y).toBeGreaterThanOrEqual(countBox.y + countBox.height);
+        expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(width);
+      }
     });
 
     test(`/search shows no compat badge outside compat mode (${label})`, async ({

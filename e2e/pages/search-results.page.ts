@@ -51,7 +51,7 @@ export class SearchResultsPage extends SearchPage {
   }
 
   get resultCount(): Locator {
-    return this.page.getByRole('status');
+    return this.page.getByRole('status').filter({ hasText: /Your search returned/ });
   }
 
   async gotoPage(page: number): Promise<void> {
