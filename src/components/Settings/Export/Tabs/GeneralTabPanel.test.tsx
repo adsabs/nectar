@@ -148,15 +148,15 @@ describe('the Copy Citation group starts linked (copy-override criterion 1)', ()
     expect(queryByTestId(COPY_SELECTOR)).not.toBeInTheDocument();
   });
 
-  test('a marked override of custom with a saved format reads as independent', () => {
-    const { checkbox, copySelectorValue } = renderPanel({
+  test('a marked override of custom reads as linked, since copy does not offer custom formats', () => {
+    const { checkbox, queryByTestId } = renderPanel({
       exportLabel: 'RIS',
       stored: encodeCopyCitationOverride('custom'),
       customFormats: [CUSTOM_FORMAT],
     });
 
-    expect(checkbox()).toBeChecked();
-    expect(copySelectorValue()).toBe('custom');
+    expect(checkbox()).not.toBeChecked();
+    expect(queryByTestId(COPY_SELECTOR)).not.toBeInTheDocument();
   });
 
   test.each([
@@ -189,13 +189,34 @@ describe('checking reveals a selector initialised to the export format (copy-ove
 
   test.each([
     { exportLabel: 'RIS', id: 'ris' },
-    { exportLabel: 'APS Journals', id: 'apsj' },
+    { exportLabel: 'AASTeX', id: 'aastex' },
   ])('the revealed selector opens on the current export format $exportLabel', async ({ exportLabel, id }) => {
     const { toggle, copySelectorValue } = renderPanel({ exportLabel });
 
     await toggle();
 
     expect(copySelectorValue()).toBe(id);
+  });
+
+  test.each([{ exportLabel: 'APS Journals' }, { exportLabel: 'custom' }])(
+    'opens on BibTeX when the export format $exportLabel is not one copy offers',
+    async ({ exportLabel }) => {
+      const { toggle, copySelectorValue } = renderPanel({ exportLabel, customFormats: [CUSTOM_FORMAT] });
+
+      await toggle();
+
+      expect(copySelectorValue()).toBe('bibtex');
+    },
+  );
+
+  test('offers only formats the quick-copy modal can show, so Custom Format is absent', async () => {
+    const panel = renderPanel({ exportLabel: 'BibTeX', customFormats: [CUSTOM_FORMAT] });
+
+    await panel.toggle();
+    await panel.user.click(panel.getByRole('combobox', { name: 'Copy Citation Format' }));
+
+    expect(panel.queryByRole('option', { name: 'custom' })).not.toBeInTheDocument();
+    expect(panel.getByRole('option', { name: 'AASTeX' })).toBeInTheDocument();
   });
 
   test('the first opt-in stores the export format, so the effective format does not change', async () => {

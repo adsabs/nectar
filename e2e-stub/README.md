@@ -79,7 +79,27 @@ Returns a minimal 200 (an empty string). The real endpoint returns the
 site-wide banner message; e2e doesn't need one.
 
 ### `GET /vault/user-data`
-Returns a minimal 200 (`{}`). The app merges this over its own defaults.
+Returns the stored settings for the calling test. The app merges this over its own defaults.
+
+### `POST /vault/user-data`
+Merges the request body into the calling test's stored settings and returns the result, so a
+spec can save a preference and read it back.
+
+Settings are process-wide, so a spec that writes them declares
+`test.describe.configure({ mode: 'serial' })` and clears them in `beforeEach` via
+`POST /__test__/reset-user-data`. They are deliberately **not** cleared by the ordinary
+`POST /__test__/reset`, so the eight spec files that call `resetStub` cannot wipe a settings
+spec's state out from under it while running in parallel.
+
+Per-request keying was tried and does not work here: the settings page is server-rendered, and
+`getServerSideProps` fetches user data from the Next server, which does not carry the browser's
+extra headers. SSR would read a different bucket than the browser wrote.
+
+### `GET /export/manifest`
+Returns a small export-format manifest. Enough formats to drive the export settings selectors.
+
+### `POST /export/:format`
+Returns a placeholder citation string for that format.
 
 
 ### Test Instrumentation
@@ -103,7 +123,11 @@ Returns history of all API calls made to the stub server.
 ```
 
 #### `POST /__test__/reset`
-Clears call history. Should be called in test `beforeEach` hooks.
+Clears call history. Should be called in test `beforeEach` hooks. Deliberately leaves stored
+settings alone.
+
+#### `POST /__test__/reset-user-data`
+Restores `/vault/user-data` to its defaults. Only settings specs need this.
 
 ## Fixtures
 

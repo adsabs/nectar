@@ -10,6 +10,7 @@ import {
   DISCIPLINE_CITATION_DEFAULTS,
   encodeCopyCitationOverride,
   resolveCitationFormat,
+  resolveCopyCitationFormat,
   resolveRouteFormat,
 } from './citationFormat';
 
@@ -30,8 +31,17 @@ const resolve = (overrides: Partial<Parameters<typeof resolveCitationFormat>[0]>
 
 const signedInWithStored = (
   stored: string | undefined,
-  overrides: Partial<Parameters<typeof resolveCitationFormat>[0]> = {},
-) => resolve({ isAuthenticated: true, storedCopyCitationFormat: stored, ...overrides });
+  overrides: Partial<Parameters<typeof resolveCopyCitationFormat>[0]> = {},
+) =>
+  resolveCopyCitationFormat({
+    isAuthenticated: true,
+    defaultExportFormatLabel: 'BibTeX',
+    customFormats: [],
+    appMode: AppMode.GENERAL,
+    formats: DEFAULT_EXPORT_FORMATS,
+    storedCopyCitationFormat: stored,
+    ...overrides,
+  });
 
 describe('resolveCitationFormat', () => {
   describe('signed out — discipline defaults (criterion 4)', () => {
@@ -377,22 +387,24 @@ describe('a marked copy-citation override (copy-override criteria 7 and 10)', ()
     expect(resolved.id).not.toBe('icarus');
   });
 
-  test('an override of custom resolves the first saved custom format, carrying its template and id', () => {
+  test('an override of custom relinks even when a custom format is saved, since copy does not offer it', () => {
     const resolved = signedInWithStored(encodeCopyCitationOverride('custom'), {
       defaultExportFormatLabel: 'RIS',
       customFormats: SAVED,
     });
 
-    expect(resolved.id).toBe('custom');
-    expect(resolved.name).toBe('My Format');
-    expect(resolved.customFormat).toBe('%1H:%Y:%q');
-    expect(resolved.customFormatId).toBe('format-aaaa');
+    expect(resolved.id).toBe('ris');
+    expect(resolved.customFormat).toBeUndefined();
   });
 
-  test('an override of custom with nothing saved relinks rather than falling to the discipline default', () => {
-    const resolved = signedInWithStored(encodeCopyCitationOverride('custom'), {
+  test.each(
+    DEFAULT_EXPORT_FORMATS.map((f) => f.route.substring(1)).filter(
+      (id) => !(MostUsedExportFormats as readonly string[]).includes(id),
+    ),
+  )('an override of "%s", which copy does not offer, relinks to the export format', (id) => {
+    const resolved = signedInWithStored(encodeCopyCitationOverride(id), {
       defaultExportFormatLabel: 'RIS',
-      customFormats: [],
+      customFormats: SAVED,
       appMode: AppMode.PLANET_SCIENCE,
     });
 
@@ -401,27 +413,41 @@ describe('a marked copy-citation override (copy-override criteria 7 and 10)', ()
   });
 
   test('ignores a marked override when the reader is not signed in', () => {
-    const resolved = resolve({
+    const resolved = resolveCopyCitationFormat({
       isAuthenticated: false,
-      storedCopyCitationFormat: encodeCopyCitationOverride('ris'),
+      defaultExportFormatLabel: 'BibTeX',
+      customFormats: [],
       appMode: AppMode.PLANET_SCIENCE,
+      formats: DEFAULT_EXPORT_FORMATS,
+      storedCopyCitationFormat: encodeCopyCitationOverride('ris'),
     });
 
     expect(resolved.id).toBe('icarus');
   });
 
   test.each([
-    { id: 'agu', asHtml: true, isInModal: true },
-    { id: 'apsj', asHtml: true, isInModal: false },
-    { id: 'ris', asHtml: false, isInModal: true },
-  ])(
-    'an override of $id carries the manifest flags asHtml=$asHtml isInModal=$isInModal',
-    ({ id, asHtml, isInModal }) => {
+    { id: 'agu', asHtml: true },
+    { id: 'ris', asHtml: false },
+    { id: 'aastex', asHtml: false },
+  ])('an override of $id carries the manifest flag asHtml=$asHtml', ({ id, asHtml }) => {
+    const resolved = signedInWithStored(encodeCopyCitationOverride(id), { defaultExportFormatLabel: 'BibTeX' });
+
+    expect(resolved.id).toBe(id);
+    expect(resolved.asHtml).toBe(asHtml);
+  });
+
+  test('every format copy offers is one the quick-copy modal can show', () => {
+    const offered = (MostUsedExportFormats as readonly string[]).filter((id) =>
+      DEFAULT_EXPORT_FORMATS.some((f) => f.route.substring(1) === id),
+    );
+
+    expect(offered.length).toBeGreaterThan(0);
+
+    offered.forEach((id) => {
       const resolved = signedInWithStored(encodeCopyCitationOverride(id), { defaultExportFormatLabel: 'BibTeX' });
 
       expect(resolved.id).toBe(id);
-      expect(resolved.asHtml).toBe(asHtml);
-      expect(resolved.isInModal).toBe(isInModal);
-    },
-  );
+      expect(resolved.isInModal).toBe(true);
+    });
+  });
 });

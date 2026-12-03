@@ -47,7 +47,7 @@ export const AbstractCitationModal = ({
 
   const { isAuthenticated } = useSession();
 
-  const { format } = useCitationFormat();
+  const { copyFormat: format } = useCitationFormat();
 
   const { formatOptions, getFormatOptionById } = useExportFormats();
 

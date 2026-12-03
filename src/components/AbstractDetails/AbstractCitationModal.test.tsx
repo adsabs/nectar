@@ -58,7 +58,7 @@ describe('AbstractCitationModal', () => {
     mocks.useSettings.mockReturnValue({ settings: {} });
     mocks.useSession.mockReturnValue({ isAuthenticated: false });
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved(),
+      copyFormat: resolved(),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -71,7 +71,7 @@ describe('AbstractCitationModal', () => {
   describe('preselects the resolved default format (criterion 5)', () => {
     test('requests the resolved format when the modal opens', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -84,7 +84,7 @@ describe('AbstractCitationModal', () => {
 
     test('shows the resolved format in the format selector', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -96,7 +96,7 @@ describe('AbstractCitationModal', () => {
 
     test('requests bibtex when that is the resolved format', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+        copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -108,7 +108,7 @@ describe('AbstractCitationModal', () => {
 
     test('falls back to AGU when the resolved format is not one the modal can show', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'apsj', name: 'APS Journals', isInModal: false }),
+        copyFormat: resolved({ id: 'apsj', name: 'APS Journals', isInModal: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -160,7 +160,7 @@ describe('AbstractCitationModal', () => {
 
     test('links "More export options" to the resolved format, not a hardcoded default (criterion 8)', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -174,7 +174,7 @@ describe('AbstractCitationModal', () => {
 
   test('includes custom bibtex params when the resolved format is bibtex', async () => {
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+      copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -209,7 +209,7 @@ describe('AbstractCitationModal', () => {
 
   test('passes an empty keyformat through when bibtex settings are unset', async () => {
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+      copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });

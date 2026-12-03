@@ -5,12 +5,13 @@ import { IADSApiUserDataResponse } from '@/api/user/types';
 import { DEFAULT_EXPORT_FORMATS } from '@/components/CitationExporter/models';
 import { useStore } from '@/store';
 
-import { ResolvedCitationFormat, resolveCitationFormat } from './citationFormat';
+import { ResolvedCitationFormat, resolveCitationFormat, resolveCopyCitationFormat } from './citationFormat';
 import { useSession } from './useSession';
 import { useSettings } from './useSettings';
 
 export interface UseCitationFormatResult {
   format: ResolvedCitationFormat;
+  copyFormat: ResolvedCitationFormat;
   isReady: boolean;
   resolveWithSettings: (settings: IADSApiUserDataResponse) => ResolvedCitationFormat;
 }
@@ -35,6 +36,18 @@ export const useCitationFormat = (): UseCitationFormatResult => {
         customFormats: settings.customFormats,
         appMode,
         formats,
+      }),
+    [isAuthenticated, settings.defaultExportFormat, settings.customFormats, appMode, formats],
+  );
+
+  const copyFormat = useMemo(
+    () =>
+      resolveCopyCitationFormat({
+        isAuthenticated,
+        defaultExportFormatLabel: settings.defaultExportFormat,
+        customFormats: settings.customFormats,
+        appMode,
+        formats,
         storedCopyCitationFormat: settings.defaultCitationFormat,
       }),
     [
@@ -49,7 +62,7 @@ export const useCitationFormat = (): UseCitationFormatResult => {
 
   const resolveWithSettings = useCallback(
     (freshSettings: IADSApiUserDataResponse) =>
-      resolveCitationFormat({
+      resolveCopyCitationFormat({
         isAuthenticated: true,
         defaultExportFormatLabel: freshSettings.defaultExportFormat,
         customFormats: freshSettings.customFormats,
@@ -60,5 +73,5 @@ export const useCitationFormat = (): UseCitationFormatResult => {
     [appMode, formats],
   );
 
-  return { format, isReady, resolveWithSettings };
+  return { format, copyFormat, isReady, resolveWithSettings };
 };

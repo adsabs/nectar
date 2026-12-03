@@ -18,7 +18,7 @@ const EXPORT_MANIFEST = [
   { name: 'RIS', type: 'tagged', route: '/ris', extension: 'txt' },
   { name: 'AGU', type: 'HTML', route: '/agu', extension: 'txt' },
   { name: 'APS Journals', type: 'HTML', route: '/apsj', extension: 'txt' },
-  { name: 'Custom Format', type: 'tagged', route: '/custom', extension: 'txt' },
+  { name: 'custom', type: 'custom', route: '/custom', extension: 'txt' },
 ];
 
 const DEFAULT_STUB_USER_DATA = {
@@ -319,8 +319,13 @@ app.get('/__test__/calls', (req, res) => {
 
 app.post('/__test__/reset', (req, res) => {
   calls.length = 0;
-  resetUserData();
   console.log('[STUB] State reset');
+  res.json({ ok: true });
+});
+
+app.post('/__test__/reset-user-data', (req, res) => {
+  resetUserData();
+  console.log('[STUB] User data reset');
   res.json({ ok: true });
 });
 
@@ -350,4 +355,5 @@ app.listen(PORT, () => {
   console.log('  - ALL  /link_gateway/*');
   console.log('  - GET  /__test__/calls');
   console.log('  - POST /__test__/reset');
+  console.log('  - POST /__test__/reset-user-data');
 });

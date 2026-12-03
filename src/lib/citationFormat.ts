@@ -26,7 +26,6 @@ export interface ResolveCitationFormatInput {
   customFormats: CustomFormat[];
   appMode: AppMode;
   formats: IExportFormat[];
-  storedCopyCitationFormat?: string;
 }
 
 const FALLBACK_CITATION_FORMAT_ID = 'agu';
@@ -115,21 +114,14 @@ const disciplineDefault = (appMode: AppMode, formats: IExportFormat[]): Resolved
 
 export interface ResolveCopyCitationOverrideInput {
   stored?: string;
-  customFormats: CustomFormat[];
   formats: IExportFormat[];
 }
 
 export const resolveCopyCitationOverride = (input: ResolveCopyCitationOverrideInput): ResolvedCitationFormat | null => {
   const id = decodeCopyCitationOverride(input.stored);
 
-  if (id === null) {
+  if (id === null || !isInModal(id)) {
     return null;
-  }
-
-  if (id === 'custom') {
-    const saved = input.customFormats?.[0];
-
-    return saved ? resolvedCustomFormat(saved) : null;
   }
 
   const option = findById(input.formats, id);
@@ -138,17 +130,10 @@ export const resolveCopyCitationOverride = (input: ResolveCopyCitationOverrideIn
 };
 
 export const resolveCitationFormat = (input: ResolveCitationFormatInput): ResolvedCitationFormat => {
-  const { isAuthenticated, defaultExportFormatLabel, customFormats, appMode, formats, storedCopyCitationFormat } =
-    input;
+  const { isAuthenticated, defaultExportFormatLabel, customFormats, appMode, formats } = input;
 
   if (!isAuthenticated) {
     return disciplineDefault(appMode, formats);
-  }
-
-  const override = resolveCopyCitationOverride({ stored: storedCopyCitationFormat, customFormats, formats });
-
-  if (override) {
-    return override;
   }
 
   const option = findByName(formats, defaultExportFormatLabel);
@@ -168,4 +153,18 @@ export const resolveCitationFormat = (input: ResolveCitationFormatInput): Resolv
   }
 
   return resolvedCustomFormat(saved);
+};
+
+export interface ResolveCopyCitationFormatInput extends ResolveCitationFormatInput {
+  storedCopyCitationFormat?: string;
+}
+
+export const resolveCopyCitationFormat = (input: ResolveCopyCitationFormatInput): ResolvedCitationFormat => {
+  if (!input.isAuthenticated) {
+    return resolveCitationFormat(input);
+  }
+
+  const override = resolveCopyCitationOverride({ stored: input.storedCopyCitationFormat, formats: input.formats });
+
+  return override ?? resolveCitationFormat(input);
 };

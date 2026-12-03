@@ -1,6 +1,7 @@
-import { ChangeEvent, Dispatch, useState } from 'react';
+import { ChangeEvent, Dispatch, useMemo, useState } from 'react';
 import { Box, Checkbox, Stack, Text } from '@chakra-ui/react';
 
+import { MostUsedExportFormats } from '@/api/export/types';
 import { encodeCopyCitationOverride, resolveCopyCitationOverride } from '@/lib/citationFormat';
 import { useColorModeColors } from '@/lib/useColorModeColors';
 import { ExportFormatOption, useExportFormats } from '@/lib/useExportFormats';
@@ -8,6 +9,8 @@ import { useSettings } from '@/lib/useSettings';
 import { Select } from '@/components/Select';
 
 import { UserDataSetterEvent } from './types';
+
+const COPY_CITATION_FORMAT_IDS = MostUsedExportFormats as readonly string[];
 
 export interface ICopyCitationFormatFieldProps {
   exportFormatOption: ExportFormatOption;
@@ -19,10 +22,14 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
   const { settings: userSettings } = useSettings({ suspense: false });
   const { formatOptions, getFormatOptionById, format: manifestFormats } = useExportFormats();
 
+  const copyFormatOptions = useMemo(
+    () => formatOptions.filter((option) => COPY_CITATION_FORMAT_IDS.includes(option.id)),
+    [formatOptions],
+  );
+
   const persisted =
     resolveCopyCitationOverride({
       stored: userSettings.defaultCitationFormat,
-      customFormats: userSettings.customFormats,
       formats: manifestFormats,
     })?.id ?? null;
 
@@ -37,7 +44,8 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
 
   const handleToggle = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      const next = rememberedId ?? exportFormatOption.id;
+      const defaultId = COPY_CITATION_FORMAT_IDS.includes(exportFormatOption.id) ? exportFormatOption.id : 'bibtex';
+      const next = rememberedId ?? defaultId;
       setOverrideId(next);
       dispatch({ type: 'SET_COPY_CITATION_FORMAT', payload: encodeCopyCitationOverride(next) });
     } else {
@@ -76,7 +84,7 @@ export const CopyCitationFormatField = ({ exportFormatOption, dispatch }: ICopyC
             hideLabel={false}
             id="copy-citation-format-selector"
             data-testid="copy-citation-format-selector"
-            options={formatOptions}
+            options={copyFormatOptions}
             value={getFormatOptionById(overrideId)}
             onChange={handleSelectFormat}
             stylesTheme="default"

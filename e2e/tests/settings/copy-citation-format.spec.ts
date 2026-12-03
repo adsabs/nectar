@@ -14,9 +14,11 @@ const expectStored = async (request: APIRequestContext, value: string): Promise<
 };
 
 test.describe('Copy Citation format override persistence', () => {
-  test.beforeEach(async ({ exportSettingsPage, searchPage, resetStub }) => {
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeEach(async ({ exportSettingsPage, searchPage, request }) => {
     await exportSettingsPage.clearCookies();
-    await resetStub();
+    await request.post(`${STUB_URL}/__test__/reset-user-data`);
     await exportSettingsPage.addSessionCookie('authenticated-session');
     await exportSettingsPage.setScenarioHeader('bootstrap-authenticated');
     await searchPage.goto();

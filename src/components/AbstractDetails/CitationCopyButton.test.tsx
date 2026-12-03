@@ -651,7 +651,7 @@ describe('a separate copy-citation format (copy-override criterion 7)', () => {
     expect(getByRole('button', { name: 'Copy citation (RIS)' })).toBeInTheDocument();
   });
 
-  test('carries an override custom template under the name the user gave it', async () => {
+  test('relinks when the override names custom, which copy does not offer', async () => {
     asSignedIn({
       defaultExportFormat: 'BibTeX',
       defaultCitationFormat: encodeCopyCitationOverride('custom'),
@@ -662,24 +662,23 @@ describe('a separate copy-citation format (copy-override criterion 7)', () => {
     await clickCopy();
 
     await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
-    expect(exportParams().format).toBe('custom');
-    expect(exportParams().customFormat).toBe('%1H:%Y:%q');
-    await waitFor(() => expect(titles()).toContain('Copied My Format citation to clipboard.'));
+    expect(exportParams().format).toBe('bibtex');
+    expect(exportParams().customFormat).toBeUndefined();
   });
 
   test('honours the override read from fresh settings during the placeholder window', async () => {
-    asPlaceholder({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('apsj') });
+    asPlaceholder({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('ris') });
     const { clickCopy } = renderButton();
 
     await clickCopy();
 
     await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
-    expect(exportParams().format).toBe('apsj');
+    expect(exportParams().format).toBe('ris');
     expect(requestedFormats()).not.toContain('bibtex');
   });
 
-  test('deep-links the chevron to an override the modal cannot show', async () => {
-    asSignedIn({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('apsj') });
+  test('still deep-links from the export format when the override is not one copy offers', async () => {
+    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride('apsj') });
     const { clickChevron } = renderButton();
 
     await clickChevron();
@@ -714,8 +713,12 @@ describe('a stored citation format that is not a marked override (copy-override 
     await waitFor(() => expect(titles()).toContain('Copied RIS citation to clipboard.'));
   });
 
-  test('an override naming an unavailable format copies in the export format', async () => {
-    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride('zombie') });
+  test.each([
+    { label: 'a format the manifest does not offer', id: 'zombie' },
+    { label: 'a format copy does not offer', id: 'apsj' },
+    { label: 'a custom format', id: 'custom' },
+  ])('an override naming $label copies in the export format', async ({ id }) => {
+    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride(id) });
     const { clickCopy } = renderButton();
 
     await clickCopy();
