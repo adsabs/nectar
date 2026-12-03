@@ -30,6 +30,8 @@ const reducer: Reducer<UserDataSetterState, UserDataSetterEvent> = (state, actio
   switch (action.type) {
     case 'SET_DEFAULT_EXPORT_FORMAT':
       return { [UserDataKeys.DEFAULT_EXPORT_FORMAT]: action.payload };
+    case 'SET_COPY_CITATION_FORMAT':
+      return { [UserDataKeys.DEFAULT_CITATION_FORMAT]: action.payload };
     case 'ADD_CUSTOM_FORMAT':
       return {
         [UserDataKeys.CUSTOM_FORMATS]: [
