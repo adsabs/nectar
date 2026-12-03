@@ -8,6 +8,7 @@ import { RegisterPage } from '../pages/register.page';
 import { ForgotPasswordPage } from '../pages/forgot-password.page';
 import { VerifyPage } from '../pages/verify.page';
 import { SettingsPage } from '../pages/settings.page';
+import { ExportSettingsPage } from '../pages/export-settings.page';
 import { LocalSettings } from '../../src/types';
 
 export type NectarTestContext = {
@@ -20,6 +21,7 @@ export type NectarTestContext = {
   forgotPasswordPage: ForgotPasswordPage;
   verifyPage: VerifyPage;
   settingsPage: SettingsPage;
+  exportSettingsPage: ExportSettingsPage;
   setTestScenario: (scenario: string) => Promise<void>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- __NEXT_DATA__ is untyped
   getNextData: () => Promise<any>;
@@ -71,6 +73,10 @@ export const test = base.extend<NectarTestContext & NectarTestOptions>({
 
   settingsPage: async ({ page, context, nectarUrl }, use) => {
     await use(new SettingsPage(page, context, nectarUrl));
+  },
+
+  exportSettingsPage: async ({ page, context, nectarUrl }, use) => {
+    await use(new ExportSettingsPage(page, context, nectarUrl));
   },
 
   setTestScenario: async ({ context }, use) => {
