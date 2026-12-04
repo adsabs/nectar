@@ -15,6 +15,7 @@ import { SearchMode } from '@/utils/common/searchMode';
 import { getIsolationScope } from '@sentry/nextjs';
 import { authTagForSession, SENTRY_AUTH_TAG_NAME } from '@/lib/sentryAuthTag';
 import { ErrorSource, handleError } from '@/lib/errorHandler';
+import { HOME_SUPPRESS_PARAM } from '@/lib/landing-form-key';
 
 const log = logger.child({}, { msgPrefix: '[ssr-inject] ' });
 
@@ -81,6 +82,7 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
         notification: getNotification(ctx.query?.notify as NotificationId),
         ...(resolvedMode && { mode: resolvedMode }),
         ...(cookieSearchMode && { searchMode: cookieSearchMode }),
+        ...(ctx.req.session.landingForm && { landingForm: ctx.req.session.landingForm }),
       } as AppState,
       dehydratedState: dehydrate(qc),
     },
@@ -88,6 +90,72 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
 };
 
 export const injectSessionGSSP = withIronSessionSsr((ctx) => updateUserStateSSR(ctx, { props: {} }), sessionConfig);
+
+const LANDING_FORM_REDIRECT_PATH: Record<'classic' | 'paper', string> = {
+  classic: '/classic-form',
+  paper: '/paper-form',
+};
+
+const isModernMarker = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.form;
+  return (Array.isArray(value) ? value[0] : value) === 'modern';
+};
+
+const isFromADSEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.fromADS;
+  return (Array.isArray(value) ? value[0] : value) === 'true';
+};
+
+const isHomeSuppressEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.[HOME_SUPPRESS_PARAM];
+  return (Array.isArray(value) ? value[0] : value) === '1';
+};
+
+const isForceModeDisciplineEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  return mapDisciplineParamToAppMode(query?.forceMode) !== null;
+};
+
+const buildRedirectQueryString = (query: GetServerSidePropsContext['query']): string => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => params.append(key, entry));
+    } else if (value !== undefined) {
+      params.append(key, value);
+    }
+  }
+  return params.toString();
+};
+
+const landingFormHandler: IncomingGSSP = async (ctx, prevResult) => {
+  const session = ctx.req.session;
+
+  if (isModernMarker(ctx.query)) {
+    if (session.landingForm !== 'modern') {
+      session.landingForm = 'modern';
+      await session.save();
+    }
+    return updateUserStateSSR(ctx, prevResult);
+  }
+
+  const preference = session.landingForm;
+  if (
+    !isFromADSEntry(ctx.query) &&
+    !isHomeSuppressEntry(ctx.query) &&
+    !isForceModeDisciplineEntry(ctx.query) &&
+    (preference === 'classic' || preference === 'paper')
+  ) {
+    const queryString = buildRedirectQueryString(ctx.query);
+    const destination = queryString
+      ? `${LANDING_FORM_REDIRECT_PATH[preference]}?${queryString}`
+      : LANDING_FORM_REDIRECT_PATH[preference];
+    return { redirect: { destination, permanent: false } };
+  }
+
+  return updateUserStateSSR(ctx, prevResult);
+};
+
+export const landingGSSP = withIronSessionSsr((ctx) => landingFormHandler(ctx, { props: {} }), sessionConfig);
 
 type IncomingGSSP = (
   ctx: GetServerSidePropsContext,

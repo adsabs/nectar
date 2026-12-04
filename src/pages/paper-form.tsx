@@ -42,7 +42,6 @@ import { SimpleLink } from '@/components/SimpleLink';
 import { IADSApiSearchParams } from '@/api/search/types';
 import { AppMode } from '@/types';
 import { appModeToDisciplineParam, syncUrlDisciplineParam } from '@/utils/appMode';
-import { useLandingFormPreference } from '@/lib/useLandingFormPreference';
 
 const MAX_SIMPLE_QUERY_BIBCODES = 50;
 
@@ -90,12 +89,6 @@ const PaperForm: NextPage<{ error?: IPaperFormServerError }> = ({ error: ssrErro
   const urlModeOverride = useStore((state) => state.urlModeOverride);
   const setUrlModeOverride = useStore((state) => state.setUrlModeOverride);
   const forcedAstroFromMode = useStore((state) => state.forcedAstroFromMode);
-  const { persistCurrentForm } = useLandingFormPreference();
-
-  // Track this form as the last-used landing form
-  useEffect(() => {
-    persistCurrentForm('paper');
-  }, [persistCurrentForm]);
 
   // Clear any in-progress search once on entry. clearQuery is recreated each
   // render, so this is intentionally mount-only.
@@ -389,6 +382,11 @@ const BibcodeQueryForm = ({ onSubmit, error }: SubFormProps) => {
 };
 
 export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
+  if (ctx.req.session.landingForm !== 'paper') {
+    ctx.req.session.landingForm = 'paper';
+    await ctx.req.session.save();
+  }
+
   if (ctx.req.method === 'POST') {
     const queryClient = new QueryClient();
 

@@ -4,6 +4,7 @@ import { AppMode } from '@/types';
 import { render, waitFor } from '@/test-utils';
 import { NextRouter } from 'next/router';
 import { ParsedUrlQuery } from 'querystring';
+import { HOME_SUPPRESS_URL } from '@/lib/landing-form-key';
 
 const createMockRouter = (initial: Partial<NextRouter> = {}): NextRouter => {
   const router: Partial<NextRouter> = {
@@ -98,7 +99,25 @@ describe('AppModeUrlNotice', () => {
 
     await user.click(getByTestId('app-mode-url-notice-switch-back'));
     await waitFor(() => expect(queryByTestId('app-mode-url-notice')).not.toBeInTheDocument());
-    expect(mockRouter.push).toHaveBeenCalledWith('/');
+    expect(mockRouter.push).toHaveBeenCalledWith(HOME_SUPPRESS_URL);
+  });
+
+  test('escapes a forced switch without being bounced back by a stored form preference', async () => {
+    mockRouter = createMockRouter({ pathname: '/classic-form', asPath: '/classic-form' });
+
+    const { getByTestId, user } = render(<NavBar />, {
+      initialStore: {
+        mode: AppMode.ASTROPHYSICS,
+        forcedAstroFromMode: AppMode.GENERAL,
+        modeNoticeVisible: true,
+        landingForm: 'classic',
+      },
+    });
+
+    await user.click(getByTestId('app-mode-url-notice-switch-back'));
+
+    const target = vi.mocked(mockRouter.push).mock.calls[0][0] as string;
+    expect(target).toBe(HOME_SUPPRESS_URL);
   });
 
   test('does nothing when URL param is missing', async () => {

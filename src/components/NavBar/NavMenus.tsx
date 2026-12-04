@@ -33,6 +33,7 @@ import { noop } from '@/utils/common/noop';
 import { useTour } from './useTour';
 import { useRouter } from 'next/router';
 import { useScreenSize } from '@/lib/useScreenSize';
+import { HOME_SUPPRESS_URL } from '@/lib/landing-form-key';
 
 export const NavMenus = (): ReactElement => {
   const { tourType, tour } = useTour();
@@ -62,7 +63,7 @@ export const NavMenus = (): ReactElement => {
       onClose();
     }
     if (tourType === 'home' && router.pathname !== '/') {
-      router.push('/').then(() => {
+      router.push(HOME_SUPPRESS_URL).then(() => {
         tour.start();
       });
     } else if (tourType === 'results' && !document.querySelector('[data-tour="search-facets"]')) {
