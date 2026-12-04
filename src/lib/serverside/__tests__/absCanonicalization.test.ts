@@ -144,10 +144,26 @@ describe('createAbsGetServerSideProps', () => {
     if ('props' in result) {
       expect(result.props).toHaveProperty('initialDoc');
     }
-    expect((ctx.res as unknown as { setHeader: ReturnType<typeof vi.fn> }).setHeader).toHaveBeenCalledWith(
-      'Cache-Control',
-      's-maxage=60, stale-while-revalidate=300',
-    );
+  });
+
+  test('a found record leaves the wrapper cache header alone instead of making the page shared-cacheable', async () => {
+    const bibcode = 'MATCHING';
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        response: { docs: [{ bibcode }] },
+      }),
+    });
+
+    const ctx = buildCtx({ id: bibcode, resolvedUrl: `/abs/${bibcode}/abstract` });
+    const result = await createAbsGetServerSideProps('abstract')(ctx);
+
+    expect(result).toHaveProperty('props');
+    if ('props' in result) {
+      expect(result.props).toMatchObject({ ssr: { outcome: 'found' } });
+    }
+    const { setHeader } = ctx.res as unknown as { setHeader: ReturnType<typeof vi.fn> };
+    expect(setHeader.mock.calls.filter(([header]) => header === 'Cache-Control')).toEqual([]);
   });
 
   test('forwards tracing headers to the search API', async () => {
