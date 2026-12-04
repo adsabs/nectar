@@ -78,4 +78,30 @@ describe('appMode slice', () => {
       expect(prefs.searchMode).toBeUndefined();
     });
   });
+
+  describe('syncSearchModeFromUrl', () => {
+    test('sets searchMode in store', () => {
+      store = createStore({ mode: AppMode.ASTROPHYSICS, searchMode: SearchMode.ALL_RELEVANT });
+      store.getState().syncSearchModeFromUrl(SearchMode.ADS_COMPAT);
+      expect(store.getState().searchMode).toBe(SearchMode.ADS_COMPAT);
+    });
+
+    test('does not persist ADS_COMPAT to the cookie', () => {
+      store = createStore({ mode: AppMode.ASTROPHYSICS, searchMode: SearchMode.ALL_RELEVANT });
+      store.getState().syncSearchModeFromUrl(SearchMode.ADS_COMPAT);
+      const match = document.cookie.match(/scix_prefs=([^;]+)/);
+      const prefs = (match ? JSON.parse(decodeURIComponent(match[1])) : {}) as Record<string, unknown>;
+      expect(prefs.searchMode).toBeUndefined();
+    });
+
+    test('leaves a user-chosen ADS_COMPAT cookie untouched when syncing to ALL_RELEVANT', () => {
+      store.getState().setSearchMode(SearchMode.ADS_COMPAT);
+      store.getState().syncSearchModeFromUrl(SearchMode.ALL_RELEVANT);
+      const match = document.cookie.match(/scix_prefs=([^;]+)/);
+      expect(match).not.toBeNull();
+      const prefs = JSON.parse(decodeURIComponent(match![1])) as Record<string, unknown>;
+      expect(prefs.searchMode).toBe('ADS_COMPAT');
+      expect(store.getState().searchMode).toBe(SearchMode.ALL_RELEVANT);
+    });
+  });
 });

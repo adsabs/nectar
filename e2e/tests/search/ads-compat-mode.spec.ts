@@ -34,6 +34,11 @@ const waitForPage = async (searchResultsPage: SearchResultsPage, expectedPage: s
   });
 };
 
+const readPrefsCookie = async (page: Page): Promise<Record<string, unknown>> => {
+  const prefs = (await page.context().cookies()).find((c) => c.name === 'scix_prefs');
+  return prefs ? (JSON.parse(decodeURIComponent(prefs.value)) as Record<string, unknown>) : {};
+};
+
 const expectCompatParams = (page: Page, expectedPage: string): void => {
   const params = new URL(page.url()).searchParams;
   expect(params.get(ADS_COMPAT_URL_PARAM)).toBe('1');
@@ -66,6 +71,31 @@ test.describe('ADS compatibility mode persistence', () => {
 
     await homePage.searchAndSubmit(QUERY);
     expectCompatParams(page, '1');
+  });
+
+  test('visiting a /search URL with ads_compat=1 does not persist the mode', async ({
+    page,
+    homePage,
+    searchResultsPage,
+  }) => {
+    await homePage.goto();
+    await homePage.chooseDiscipline('Astrophysics');
+    expect(await readPrefsCookie(page)).not.toHaveProperty('searchMode');
+
+    await searchResultsPage.gotoWithParams(`?q=${encodeURIComponent(QUERY)}&p=1&${ADS_COMPAT_URL_PARAM}=1`);
+    await expect(searchResultsPage.compatBadge).toBeVisible();
+    await page.waitForTimeout(SETTLE_MS);
+
+    expect(await readPrefsCookie(page)).not.toHaveProperty('searchMode');
+  });
+
+  test('selecting compat mode from the menu does persist it', async ({ page, homePage }) => {
+    await homePage.goto();
+    await homePage.chooseDiscipline('Astrophysics');
+    await homePage.selectSearchMode(COMPAT_MODE_NAME);
+    await page.waitForTimeout(SETTLE_MS);
+
+    expect(await readPrefsCookie(page)).toMatchObject({ searchMode: 'ADS_COMPAT' });
   });
 
   test('compat mode survives Next, manual page select and Prev', async ({ page, homePage, searchResultsPage }) => {

@@ -14,7 +14,7 @@ interface SearchModifierBarProps extends BoxProps {
 
 export const SearchModifierBar = ({ onModeChange, onNavigate, isDisabled, ...boxProps }: SearchModifierBarProps) => {
   const router = useRouter();
-  const [storedMode, setStoredMode] = useSearchMode();
+  const [storedMode, setStoredMode, syncStoredMode] = useSearchMode();
   const urlAdsCompat = router.query[ADS_COMPAT_URL_PARAM] === '1';
 
   const [syncedUrlMode, setSyncedUrlMode] = useState<boolean | null>(null);
@@ -24,9 +24,9 @@ export const SearchModifierBar = ({ onModeChange, onNavigate, isDisabled, ...box
     }
     setSyncedUrlMode(urlAdsCompat);
     if (urlAdsCompat && storedMode !== SearchMode.ADS_COMPAT) {
-      setStoredMode(SearchMode.ADS_COMPAT);
+      syncStoredMode(SearchMode.ADS_COMPAT);
     }
-  }, [urlAdsCompat, syncedUrlMode, storedMode, setStoredMode]);
+  }, [urlAdsCompat, syncedUrlMode, storedMode, syncStoredMode]);
 
   const isAdsCompat =
     syncedUrlMode === null

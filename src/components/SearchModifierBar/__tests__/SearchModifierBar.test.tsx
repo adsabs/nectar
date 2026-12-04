@@ -20,6 +20,7 @@ vi.mock('next/router', () => ({
 // but useSearchMode is only called at render time, by which point it is initialized.
 const modeRef = { current: '' as string };
 const setSearchModeSpy = vi.fn();
+const syncSearchModeSpy = vi.fn();
 
 vi.mock('@/lib/useSearchMode', () => ({
   // React.useState-backed mock: calling the returned setter causes a re-render, matching
@@ -30,7 +31,11 @@ vi.mock('@/lib/useSearchMode', () => ({
       setSearchModeSpy(next);
       setMode(next);
     }, []);
-    return [mode, set] as const;
+    const sync = React.useCallback((next: string) => {
+      syncSearchModeSpy(next);
+      setMode(next);
+    }, []);
+    return [mode, set, sync] as const;
   },
 }));
 
@@ -145,12 +150,19 @@ describe('SearchModifierBar', () => {
     test('writes ADS_COMPAT to the store when ads_compat=1 arrives with no stored mode', () => {
       mockQuery[ADS_COMPAT_URL_PARAM] = '1';
       render(<SearchModifierBar />);
-      expect(setSearchModeSpy).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+      expect(syncSearchModeSpy).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+    });
+
+    test('syncing from the URL does not go through the persisting writer', () => {
+      mockQuery[ADS_COMPAT_URL_PARAM] = '1';
+      render(<SearchModifierBar />);
+      expect(setSearchModeSpy).not.toHaveBeenCalled();
     });
 
     test('does not write to the store when ads_compat is absent', () => {
       modeRef.current = SearchMode.ADS_COMPAT;
       render(<SearchModifierBar />);
+      expect(syncSearchModeSpy).not.toHaveBeenCalled();
       expect(setSearchModeSpy).not.toHaveBeenCalled();
     });
 
@@ -158,6 +170,7 @@ describe('SearchModifierBar', () => {
       mockQuery[ADS_COMPAT_URL_PARAM] = '1';
       modeRef.current = SearchMode.ADS_COMPAT;
       render(<SearchModifierBar />);
+      expect(syncSearchModeSpy).not.toHaveBeenCalled();
       expect(setSearchModeSpy).not.toHaveBeenCalled();
     });
 
@@ -172,7 +185,18 @@ describe('SearchModifierBar', () => {
 
       expect(setSearchModeSpy).toHaveBeenCalledWith(SearchMode.ALL_RELEVANT);
       expect(setSearchModeSpy).not.toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+      expect(syncSearchModeSpy).not.toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
       expect(getByRole('button')).toHaveTextContent('All relevant content');
+    });
+
+    test('a user-selected mode still goes through the persisting writer', async () => {
+      const user = userEvent.setup();
+      const { getByRole } = render(<SearchModifierBar />);
+      await user.click(getByRole('button'));
+      await user.click(getByRole('menuitem', { name: /ADS compatibility mode/ }));
+
+      expect(setSearchModeSpy).toHaveBeenCalledWith(SearchMode.ADS_COMPAT);
+      expect(syncSearchModeSpy).not.toHaveBeenCalled();
     });
   });
 

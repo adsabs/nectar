@@ -167,15 +167,15 @@ const SearchPage: NextPage = () => {
   // parse the query params from the URL, this should match what the server parsed
   const parsedParams = parseQueryFromUrl(router.asPath);
 
-  const [searchMode, setSearchMode] = useSearchMode();
+  const [searchMode, , syncSearchModeFromUrl] = useSearchMode();
 
   // Sync searchMode from URL ads_compat param — '1' means ADS_COMPAT, absent means skip.
   const urlAdsCompat = (parsedParams as Record<string, unknown>)[ADS_COMPAT_URL_PARAM] as string | undefined;
   useEffect(() => {
     if (urlAdsCompat !== undefined) {
-      setSearchMode(urlAdsCompat === '1' ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT);
+      syncSearchModeFromUrl(urlAdsCompat === '1' ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT);
     }
-  }, [urlAdsCompat, setSearchMode]);
+  }, [urlAdsCompat, syncSearchModeFromUrl]);
 
   const hasSortParam = useMemo(() => {
     const queryString = router.asPath.split('?')[1];
