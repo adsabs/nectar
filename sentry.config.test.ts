@@ -105,6 +105,22 @@ describe('sentry.client.config', () => {
     expect(matchesAny(denyUrls, url)).toBe(true);
   });
 
+  test('samples one production session in a hundred', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+
+    const options = await loadInitOptions('./sentry.client.config');
+
+    expect(options.replaysSessionSampleRate).toBe(0.01);
+  });
+
+  test('records every session that produced an error', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+
+    const options = await loadInitOptions('./sentry.client.config');
+
+    expect(options.replaysOnErrorSampleRate).toBe(1.0);
+  });
+
   test.each([
     'https://scixplorer.org/_next/static/chunks/abc.js',
     'https://scixplorer.org/abs/2026ApJ..1008...36N/abstract',
