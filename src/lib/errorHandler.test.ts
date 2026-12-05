@@ -190,6 +190,42 @@ describe('a thrown non-Error stays filterable and groupable', () => {
   });
 });
 
+describe('third-party script errors are not reported', () => {
+  test('a failure inside a third-party script never reaches Sentry', () => {
+    handleWindowError(
+      { name: 'NS_ERROR_NOT_INITIALIZED', message: '' } as unknown as Error,
+      'https://www.gstatic.com/recaptcha/releases/abc/recaptcha__en.js',
+    );
+
+    expect(captureMessage).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  test('a browser extension script is third-party too', () => {
+    handleWindowError(new Error('extension blew up'), 'moz-extension://abc/content.js');
+
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  test('our own bundle is still reported', () => {
+    handleWindowError(new Error('real bug'), `${window.location.origin}/_next/static/chunks/main.js`);
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+
+  test('an unattributable error is reported rather than silently dropped', () => {
+    handleWindowError(new Error('Script error.'), undefined);
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+
+  test('the normalized record is still returned to the caller when Sentry is skipped', () => {
+    const standardError = handleWindowError(new Error('third party'), 'https://www.gstatic.com/x.js');
+
+    expect(standardError.source).toBe(ErrorSource.WINDOW);
+  });
+});
+
 describe('the query layer marks what it reported (criterion 3)', () => {
   test('handleQueryError stamps the error so a boundary will not report it again', () => {
     const error = timeoutError();

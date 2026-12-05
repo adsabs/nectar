@@ -340,6 +340,18 @@ export function handleAPIError(error: unknown, endpoint?: string, context?: Reco
   });
 }
 
+export function isFirstPartyScript(scriptUrl?: string): boolean {
+  if (!scriptUrl || typeof window === 'undefined') {
+    return true;
+  }
+
+  try {
+    return new URL(scriptUrl, window.location.href).origin === window.location.origin;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Specialized handler for window-level errors
  */
@@ -357,6 +369,7 @@ export function handleWindowError(
       colno,
     },
     tags: { component: 'window' },
+    skipSentry: !isFirstPartyScript(source),
   });
 }
 
