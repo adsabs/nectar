@@ -1,0 +1,1 @@
+export { CompatModeBadge } from './CompatModeBadge';
