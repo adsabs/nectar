@@ -157,6 +157,39 @@ describe('every exported entry point is covered (criterion 11)', () => {
   });
 });
 
+describe('a thrown non-Error stays filterable and groupable', () => {
+  const nsResult = () => ({ name: 'NS_ERROR_NOT_INITIALIZED', message: '' } as unknown as Error);
+  const ownScript = `${window.location.origin}/_next/static/chunks/main.js`;
+
+  test('the captured message carries the error name, so ignoreErrors can match on it', () => {
+    handleWindowError(nsResult(), ownScript);
+
+    expect(captureMessage).toHaveBeenCalledWith('NS_ERROR_NOT_INITIALIZED: Unknown error');
+  });
+
+  test('it groups on the name, not the collapsed Unknown error message', () => {
+    handleWindowError(nsResult(), ownScript);
+
+    expect(scope.setFingerprint).toHaveBeenCalledWith([ErrorSource.WINDOW, 'NS_ERROR_NOT_INITIALIZED']);
+  });
+
+  test('two different non-Errors do not share a fingerprint', () => {
+    handleWindowError(nsResult(), ownScript);
+    handleWindowError({ name: 'ObjectError', message: '' } as unknown as Error, ownScript);
+    const [first, second] = scope.setFingerprint.mock.calls.map(([value]) => value.join(' '));
+
+    expect(first).not.toBe(second);
+  });
+
+  test('a real Error is still captured as an exception and keeps default grouping', () => {
+    handleWindowError(new Error('render crash'), ownScript);
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureMessage).not.toHaveBeenCalled();
+    expect(scope.setFingerprint).not.toHaveBeenCalled();
+  });
+});
+
 describe('the query layer marks what it reported (criterion 3)', () => {
   test('handleQueryError stamps the error so a boundary will not report it again', () => {
     const error = timeoutError();

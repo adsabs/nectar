@@ -212,16 +212,20 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       }
     });
 
+    const reportableAsException = standardError.originalError instanceof Error;
+
     if (fingerprint) {
       scope.setFingerprint(fingerprint);
     } else if (standardError.kind !== 'unknown') {
       scope.setFingerprint([standardError.source, standardError.kind]);
+    } else if (!reportableAsException) {
+      scope.setFingerprint([standardError.source, standardError.name]);
     }
 
-    if (standardError.originalError instanceof Error) {
+    if (reportableAsException) {
       Sentry.captureException(standardError.originalError);
     } else {
-      Sentry.captureMessage(standardError.message);
+      Sentry.captureMessage(`${standardError.name}: ${standardError.message}`);
     }
   });
 }
