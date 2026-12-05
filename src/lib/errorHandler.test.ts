@@ -226,6 +226,36 @@ describe('third-party script errors are not reported', () => {
   });
 });
 
+describe('a non-Error carries its raw shape for diagnosis', () => {
+  const extrasSetOn = () => Object.fromEntries(scope.setExtra.mock.calls.map(([key, value]) => [key, value]));
+
+  test('the raw value is attached so a collapsed message is still diagnosable', () => {
+    handleError({ name: 'ObjectError', detail: 'from recaptcha' }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).toContain('from recaptcha');
+  });
+
+  test('credential-shaped keys are redacted out of the raw value', () => {
+    handleError({ name: 'ObjectError', authorization: 'Bearer hunter2' }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).not.toContain('hunter2');
+    expect(extrasSetOn().rawError).toContain('[Redacted]');
+  });
+
+  test('a cyclic value does not throw', () => {
+    const cyclic: Record<string, unknown> = { name: 'ObjectError' };
+    cyclic.self = cyclic;
+
+    expect(() => handleError(cyclic, { source: ErrorSource.WINDOW })).not.toThrow();
+  });
+
+  test('a real Error gets no raw value, since it already has a stack', () => {
+    handleError(new Error('boom'), { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn()).not.toHaveProperty('rawError');
+  });
+});
+
 describe('the query layer marks what it reported (criterion 3)', () => {
   test('handleQueryError stamps the error so a boundary will not report it again', () => {
     const error = timeoutError();

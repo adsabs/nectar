@@ -179,6 +179,52 @@ function logError(standardError: StandardError): void {
   }
 }
 
+const CREDENTIAL_KEY_PATTERN = /token|password|secret|authorization|cookie/i;
+const MAX_RAW_ERROR_LENGTH = 4096;
+
+function getRawErrorLabel(error: unknown): string {
+  if (error === null || typeof error !== 'object') {
+    return typeof error;
+  }
+  return Object.prototype.toString.call(error);
+}
+
+function safeStringify(value: unknown): string {
+  const seen = new WeakSet<object>();
+  try {
+    const result = JSON.stringify(value, (key, val) => {
+      if (CREDENTIAL_KEY_PATTERN.test(key)) {
+        return '[Redacted]';
+      }
+      if (typeof val === 'object' && val !== null) {
+        if (seen.has(val)) {
+          return '[Duplicate]';
+        }
+        seen.add(val);
+      }
+      return val;
+    });
+    return result ?? 'undefined';
+  } catch {
+    try {
+      return String(value);
+    } catch {
+      return '[unserializable]';
+    }
+  }
+}
+
+function truncate(value: string): string {
+  if (value.length <= MAX_RAW_ERROR_LENGTH) {
+    return value;
+  }
+  return `${value.slice(0, MAX_RAW_ERROR_LENGTH)}...[truncated]`;
+}
+
+function describeRawError(error: unknown): string {
+  return `${getRawErrorLabel(error)} ${truncate(safeStringify(error))}`;
+}
+
 /**
  * Reports a standardized error to Sentry
  */
@@ -206,6 +252,8 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       timestamp: standardError.timestamp,
       statusCode: standardError.statusCode,
       url: standardError.url,
+      rawError:
+        standardError.originalError instanceof Error ? undefined : describeRawError(standardError.originalError),
     }).forEach(([key, value]) => {
       if (value !== undefined) {
         scope.setExtra(key, value);
