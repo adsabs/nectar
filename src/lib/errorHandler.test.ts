@@ -226,6 +226,55 @@ describe('third-party script errors are not reported', () => {
   });
 });
 
+describe('an API rate limit is not an application error', () => {
+  const rateLimited = () =>
+    new AxiosError('Request failed with status code 429', 'ERR_BAD_REQUEST', config as AxiosError['config'], {}, {
+      status: 429,
+      data: {},
+      statusText: 'Too Many Requests',
+      headers: {},
+      config: config as AxiosError['config'],
+    } as AxiosError['response']);
+
+  test('a 429 is classified too-many-requests', () => {
+    expect(normalizeError(rateLimited())).toMatchObject({ kind: 'too-many-requests' });
+  });
+
+  test('a 429 never reaches Sentry', () => {
+    handleAPIError(rateLimited(), '/v1/search/query');
+
+    expect(captureException).not.toHaveBeenCalled();
+    expect(captureMessage).not.toHaveBeenCalled();
+  });
+
+  test('a 429 is still returned to the caller so the UI can render copy for it', () => {
+    const standardError = handleAPIError(rateLimited(), '/v1/search/query');
+
+    expect(standardError.kind).toBe('too-many-requests');
+    expect(standardError.statusCode).toBe(429);
+  });
+
+  test('a 500 from the same endpoint is still reported', () => {
+    const serverError = new AxiosError(
+      'Request failed with status code 500',
+      'ERR_BAD_RESPONSE',
+      config as AxiosError['config'],
+      {},
+      {
+        status: 500,
+        data: {},
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: config as AxiosError['config'],
+      } as AxiosError['response'],
+    );
+
+    handleAPIError(serverError, '/v1/search/query');
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a non-Error carries its raw shape for diagnosis', () => {
   const extrasSetOn = () => Object.fromEntries(scope.setExtra.mock.calls.map(([key, value]) => [key, value]));
 

@@ -298,6 +298,8 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
  * }
  * ```
  */
+const NON_REPORTABLE_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['too-many-requests']);
+
 export function handleError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   const { skipLogging = false, skipSentry = false } = options;
 
@@ -310,7 +312,7 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
   }
 
   // Report to Sentry (works on both client and server)
-  if (!skipSentry) {
+  if (!skipSentry && !NON_REPORTABLE_KINDS.has(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 

@@ -192,6 +192,8 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
   });
 }
 
+const NON_REPORTABLE_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['too-many-requests']);
+
 /**
  * Edge-compatible error handler - the main entry point
  */
@@ -204,7 +206,7 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
     logError(standardError);
   }
 
-  if (!skipSentry) {
+  if (!skipSentry && !NON_REPORTABLE_KINDS.has(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 
