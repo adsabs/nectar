@@ -27,6 +27,9 @@ Sentry.init({
     /^moz-extension:\/\//,
     /^safari-(?:web-)?extension:\/\//,
     /\.translate\.goog/,
+    /\/\/www\.gstatic\.com\/recaptcha\//,
+    /\/\/www\.google\.com\/recaptcha\//,
+    /\/\/www\.googletagmanager\.com\//,
   ],
 
   // Tag /v1/* API spans with normalized api.domain / api.endpoint for grouping.

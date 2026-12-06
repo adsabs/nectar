@@ -99,10 +99,22 @@ describe('sentry.client.config', () => {
     'moz-extension://abcdefghijklmnop/inject.js',
     'safari-web-extension://ABCDEF/inject.js',
     'https://scixplorer-org.translate.goog/_next/static/chunks/abc.js',
+    'https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__en.js',
+    'https://www.google.com/recaptcha/api.js',
+    'https://www.googletagmanager.com/gtm.js?id=GTM-XXXX',
   ])('drops errors raised from %s', async (url) => {
     const { denyUrls } = await loadClientFilters();
 
     expect(matchesAny(denyUrls, url)).toBe(true);
+  });
+
+  test.each([
+    'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js',
+    'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js',
+  ])('keeps reporting the maths renderer we depend on: %s', async (url) => {
+    const { denyUrls } = await loadClientFilters();
+
+    expect(matchesAny(denyUrls, url)).toBe(false);
   });
 
   test('samples one production session in a hundred', async () => {
