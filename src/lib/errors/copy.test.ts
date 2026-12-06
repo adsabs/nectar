@@ -51,3 +51,29 @@ describe('getErrorCopy (criterion 1)', () => {
     expect(getErrorCopy({ kind: 'gateway-timeout' })).toEqual(ERROR_COPY['gateway-timeout']);
   });
 });
+
+describe('client timeout copy states the configured budget (criterion 1)', () => {
+  test('names the timeout in seconds', () => {
+    expect(getErrorCopy({ kind: 'client-timeout', timeoutMs: 30000 }).body).toContain('30 seconds');
+  });
+
+  test('reads as singular at exactly one second', () => {
+    expect(getErrorCopy({ kind: 'client-timeout', timeoutMs: 1000 }).body).toContain('1 second and');
+  });
+
+  test('a sub-second budget rounds up rather than claiming zero seconds', () => {
+    const { body } = getErrorCopy({ kind: 'client-timeout', timeoutMs: 400 });
+
+    expect(body).not.toContain('0 seconds');
+    expect(body).toContain('1 second and');
+  });
+
+  test.each([
+    ['undefined', undefined],
+    ['negative', -5],
+    ['infinite', Number.POSITIVE_INFINITY],
+    ['not a number', Number.NaN],
+  ])('a %s budget degrades to the generic body rather than printing it', (_label, timeoutMs) => {
+    expect(getErrorCopy({ kind: 'client-timeout', timeoutMs })).toEqual(ERROR_COPY['client-timeout']);
+  });
+});

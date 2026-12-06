@@ -153,10 +153,11 @@ function getClientTimeoutCopy(timeoutMs: number | undefined): ErrorCopy {
   if (timeoutMs === undefined || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     return base;
   }
-  const seconds = Math.round(timeoutMs / 1000);
+  const seconds = Math.max(1, Math.round(timeoutMs / 1000));
+  const unit = seconds === 1 ? 'second' : 'seconds';
   return {
     ...base,
-    body: `The request did not complete within ${seconds} seconds and was canceled. Retry; if it keeps happening, the network connection or the service may be degraded.`,
+    body: `The request did not complete within ${seconds} ${unit} and was canceled. Retry; if it keeps happening, the network connection or the service may be degraded.`,
   };
 }
 
