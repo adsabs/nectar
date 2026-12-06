@@ -211,14 +211,26 @@ describe('AbsRecordBoundary renders an SSR page error for every abs page (criter
   const renderHarness = (ui: Parameters<typeof render>[0]) =>
     render(ui, { wrapper: withQueryClient(createProdQueryClient()) });
 
-  test('a forwarded pageError renders classified copy alongside the record', () => {
+  test('a forwarded pageError renders classified copy while the record is still loading', () => {
+    setQuery({ data: undefined, isLoading: true, isFetching: true, isError: false });
+    renderHarness(
+      <Harness
+        ssr={{ outcome: 'error', statusCode: 504, reason: 'gateway timeout' }}
+        pageError={{ kind: 'gateway-timeout', status: 504 }}
+      />,
+    );
+
+    expect(screen.getByText(ERROR_COPY['gateway-timeout'].body)).toBeInTheDocument();
+  });
+
+  test('a recovered record retires the SSR error, so no retry advice outlives the failure', () => {
     setQuery({ data: { docs: [doc] }, isLoading: false, isFetching: false, isError: false });
     renderHarness(
       <Harness ssr={{ outcome: 'found' }} initialDoc={doc} pageError={{ kind: 'gateway-timeout', status: 504 }} />,
     );
 
-    expect(screen.getByText(ERROR_COPY['gateway-timeout'].body)).toBeInTheDocument();
     expect(screen.getByTestId('content')).toHaveTextContent('2024ApJ...1..1X');
+    expect(screen.queryByText(ERROR_COPY['gateway-timeout'].body)).toBeNull();
   });
 
   test('no error surface appears when gssp succeeded', () => {

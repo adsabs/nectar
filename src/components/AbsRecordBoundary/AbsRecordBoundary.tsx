@@ -35,7 +35,7 @@ export const AbsRecordBoundary = ({
 
   return (
     <AbsLayout doc={doc} titleDescription={titleDescription} label={label}>
-      <PageError error={pageError} />
+      {state.kind === 'loading' ? <PageError error={pageError} /> : null}
       {state.kind === 'content' ? (
         children(state.doc)
       ) : state.kind === 'loading' ? (

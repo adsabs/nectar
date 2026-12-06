@@ -1,4 +1,5 @@
 import { Box, Flex, Heading } from '@chakra-ui/react';
+import { ReactNode } from 'react';
 
 import { getExportCitationDefaultContext } from '@/components/CitationExporter/CitationExporter.machine';
 import { APP_DEFAULTS, BRAND_NAME_FULL } from '@/config';
@@ -59,40 +60,7 @@ const ExportCitationPage: NextPage<IExportCitationPageProps> = (props) => {
     namespace: SEARCH_NAMESPACES.exportCitation,
   });
 
-  if (error) {
-    return (
-      <>
-        <Head>
-          <title>{`${unwrapStringValue(query?.q)} - ${BRAND_NAME_FULL} Export Citations`}</title>
-        </Head>
-        <Flex direction="column">
-          <BackToSearchResults
-            referrer={referrer}
-            reconstructed={`/search?${makeSearchParams(query)}`}
-            buttonProps={{ mt: 6 }}
-          />
-          <Heading as="h2" fontSize="2xl" mt={2} mb={6}>
-            Export Citations
-          </Heading>
-          <PageError error={toPageError(error)} />
-        </Flex>
-      </>
-    );
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  const res = last(data?.pages).response;
-  const records = res.docs.map((d) => d.bibcode);
-  const numFound = res.numFound;
-
-  const handleNextPage = () => {
-    void fetchNextPage();
-  };
-
-  return (
+  const shell = (children: ReactNode) => (
     <>
       <Head>
         <title>{`${unwrapStringValue(query?.q)} - ${BRAND_NAME_FULL} Export Citations`}</title>
@@ -106,33 +74,47 @@ const ExportCitationPage: NextPage<IExportCitationPageProps> = (props) => {
         <Heading as="h2" fontSize="2xl" mt={2} mb={6}>
           Export Citations
         </Heading>
-        <PageError error={pageError} />
-        <Box pt="1">
-          {isClient ? (
-            <CitationExporter
-              initialFormat={format}
-              keyformat={keyformat}
-              journalformat={JournalFormatMap[journalformat]}
-              maxauthor={maxauthor}
-              authorcutoff={authorcutoff}
-              records={records}
-              totalRecords={numFound}
-              nextPage={handleNextPage}
-              hasNextPage={hasNextPage}
-              page={data.pages.length - 1}
-              sort={query.sort}
-            />
-          ) : (
-            <CitationExporter.Static
-              initialFormat={format}
-              records={records}
-              totalRecords={numFound}
-              sort={query.sort}
-            />
-          )}
-        </Box>
+        {children}
       </Flex>
     </>
+  );
+
+  if (error) {
+    return shell(<PageError error={toPageError(error)} />);
+  }
+
+  if (!data) {
+    return shell(<PageError error={pageError} />);
+  }
+
+  const res = last(data?.pages).response;
+  const records = res.docs.map((d) => d.bibcode);
+  const numFound = res.numFound;
+
+  const handleNextPage = () => {
+    void fetchNextPage();
+  };
+
+  return shell(
+    <Box pt="1">
+      {isClient ? (
+        <CitationExporter
+          initialFormat={format}
+          keyformat={keyformat}
+          journalformat={JournalFormatMap[journalformat]}
+          maxauthor={maxauthor}
+          authorcutoff={authorcutoff}
+          records={records}
+          totalRecords={numFound}
+          nextPage={handleNextPage}
+          hasNextPage={hasNextPage}
+          page={data.pages.length - 1}
+          sort={query.sort}
+        />
+      ) : (
+        <CitationExporter.Static initialFormat={format} records={records} totalRecords={numFound} sort={query.sort} />
+      )}
+    </Box>,
   );
 };
 export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
