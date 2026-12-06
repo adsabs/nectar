@@ -142,6 +142,24 @@ describe('classifyError Solr bodies (criterion 2)', () => {
     expect(error.kind).toBe('bad-request');
   });
 
+  test('a bad sort field is classified and the field name extracted', () => {
+    const error = classifyError(httpError(400, solrBody("sort param field can't be found: citation_count")));
+
+    expect(error).toMatchObject({ kind: 'sort-field-not-found', field: 'citation_count' });
+  });
+
+  test('an object whose getters throw still classifies rather than escaping the handler', () => {
+    const hostile = {
+      isAxiosError: true,
+      get message(): string {
+        throw new Error('getter blew up');
+      },
+    };
+
+    expect(() => classifyError(hostile)).not.toThrow();
+    expect(classifyError(hostile).kind).toBe('unknown');
+  });
+
   test('a rate limit keeps its own kind rather than a generic client error', () => {
     expect(classifyError(httpError(429)).kind).toBe('too-many-requests');
   });

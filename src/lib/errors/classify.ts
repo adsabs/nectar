@@ -100,7 +100,10 @@ function getResponse(error: AxiosLikeError): Record<string, unknown> | undefined
 }
 
 function pickField(msg: string): string | undefined {
-  const match = msg.match(/undefined field\s+([^\s,;]+)/i) || msg.match(/can't find sort field:\s*([^\s,;]+)/i);
+  const match =
+    msg.match(/undefined field\s+([^\s,;]+)/i) ||
+    msg.match(/sort param field can'?t be found:?\s*([^\s,;]+)/i) ||
+    msg.match(/can't find sort field:\s*([^\s,;]+)/i);
   return match?.[1]?.replace(/["']/g, '');
 }
 
@@ -234,6 +237,14 @@ function classifyResponse(error: AxiosLikeError, response: Record<string, unknow
 }
 
 export function classifyError(error: unknown): AppError {
+  try {
+    return classifyUnguarded(error);
+  } catch {
+    return { kind: 'unknown' };
+  }
+}
+
+function classifyUnguarded(error: unknown): AppError {
   if (!isAxiosLikeError(error)) {
     return { kind: 'unknown', originalMessage: readMessageSafely(error) };
   }
