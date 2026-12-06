@@ -1,5 +1,3 @@
-import { Alert, AlertDescription, AlertIcon, AlertTitle } from '@chakra-ui/react';
-
 import { GetServerSideProps, NextPage } from 'next';
 import { composeNextGSSP } from '@/ssr-utils';
 import { logger } from '@/logger';
@@ -7,32 +5,21 @@ import { VizPageLayout } from '@/components/Layout';
 import { MetricsPageContainer } from '@/components/Visualizations';
 import { PageError } from '@/components/PageError/PageError';
 import { makeSearchParams, parseQueryFromUrl } from '@/utils/common/search';
-import { parseAPIError } from '@/utils/common/parseAPIError';
 import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiSearchParams } from '@/api/search/types';
 
 interface IMetricsProps {
   originalQuery: IADSApiSearchParams;
   bibsQuery: IADSApiSearchParams;
-  error?: string;
   pageError?: PageErrorShape;
 }
 
 const MetricsPage: NextPage<IMetricsProps> = (props) => {
-  const { error, originalQuery, bibsQuery, pageError } = props;
+  const { originalQuery, bibsQuery, pageError } = props;
 
   return (
     <VizPageLayout vizPage="metrics" from={{ pathname: '/search', query: makeSearchParams(originalQuery) }}>
-      <PageError error={pageError} />
-      {error ? (
-        <Alert status="error" my={5}>
-          <AlertIcon />
-          <AlertTitle mr={2}>Error fetching records!</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : (
-        <MetricsPageContainer query={bibsQuery} />
-      )}
+      {pageError ? <PageError error={pageError} /> : <MetricsPageContainer query={bibsQuery} />}
     </VizPageLayout>
   );
 };
@@ -75,7 +62,6 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
     logger.error({ msg: 'GSSP error on metrics page', error });
     return Promise.resolve({
       props: {
-        error: parseAPIError(error, { defaultMessage: 'Unable to fetch data' }),
         pageError: toPageError(error),
       },
     });

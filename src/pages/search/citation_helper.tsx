@@ -30,7 +30,6 @@ import { logger } from '@/logger';
 import { parseAPIError } from '@/utils/common/parseAPIError';
 import { PageError } from '@/components/PageError/PageError';
 import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
-import axios from 'axios';
 import { LoadingMessage, StandardAlertMessage } from '@/components/Feedbacks';
 import { HideOnPrint } from '@/components/HideOnPrint';
 import { useColorModeColors } from '@/lib/useColorModeColors';
@@ -433,7 +432,6 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
         query,
         bibcodes: [],
         pageError: toPageError(error),
-        error: axios.isAxiosError(error) ? error.message : 'Unable to fetch data',
       },
     };
   }
