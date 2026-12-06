@@ -1,29 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
-
 import { describe, expect, test } from 'vitest';
 
 import { render, screen } from '@/test-utils';
 
 import { ERROR_COPY } from '@/lib/errors/copy';
+import { filesMatching } from '@/test-support/scanSource';
 
 import { PageError } from './PageError';
-
-const SRC = path.resolve(__dirname, '../..');
-
-const ripgrep = (pattern: string, glob = '!*.test.*'): string[] => {
-  try {
-    return execFileSync('rg', ['--no-heading', '-l', pattern, SRC, '--glob', glob], { encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean)
-      .map((file) => path.relative(SRC, file));
-  } catch (error) {
-    if ((error as { status?: number }).status === 1) {
-      return [];
-    }
-    throw error;
-  }
-};
 
 describe('PageError (criterion 8)', () => {
   test('renders the copy-table title and body for the classified kind', () => {
@@ -50,12 +32,12 @@ describe('PageError (criterion 8)', () => {
 
 describe('pageError has no orphan producers (criterion 8)', () => {
   test('every page that composes SSR props either renders or forwards its page error', () => {
-    const gsspPages = ripgrep('composeNextGSSP|createAbsGetServerSideProps', '!*.test.*').filter((file) =>
+    const gsspPages = filesMatching('composeNextGSSP|createAbsGetServerSideProps').filter((file) =>
       file.startsWith('pages/'),
     );
-    const rendersItself = ripgrep('<PageError', '!*.test.*');
-    const forwardsIt = ripgrep('pageError=\\{pageError\\}', '!*.test.*');
-    const derivesCopy = ripgrep('getPageErrorCopy\\(pageError\\)', '!*.test.*');
+    const rendersItself = filesMatching('<PageError');
+    const forwardsIt = filesMatching('pageError=\\{pageError\\}');
+    const derivesCopy = filesMatching('getPageErrorCopy\\(pageError\\)');
     const consumers = new Set([...rendersItself, ...forwardsIt, ...derivesCopy]);
 
     expect(gsspPages.length).toBeGreaterThan(20);
@@ -63,10 +45,10 @@ describe('pageError has no orphan producers (criterion 8)', () => {
   });
 
   test('no producer still ships a bare parseAPIError string as pageError', () => {
-    expect(ripgrep('pageError: parseAPIError')).toEqual([]);
+    expect(filesMatching('pageError: parseAPIError')).toEqual([]);
   });
 
   test('no producer passes a raw error object, which Next.js refuses to serialize', () => {
-    expect(ripgrep('pageError: error')).toEqual([]);
+    expect(filesMatching('pageError: error')).toEqual([]);
   });
 });
