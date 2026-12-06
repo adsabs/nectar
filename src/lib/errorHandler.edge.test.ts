@@ -102,11 +102,48 @@ describe('edge Sentry tagging and grouping (criterion 3)', () => {
 });
 
 describe('edge handler agrees with the node handler (criterion 3)', () => {
+  const extrasSetOn = () => Object.fromEntries(scope.setExtra.mock.calls.map(([key, value]) => [key, value]));
+  const nsResult = () => ({ name: 'NS_ERROR_NOT_INITIALIZED', message: '' } as unknown as Error);
+
   test('createErrorHandler merges its default options with per-call options', () => {
     const handle = createErrorHandler({ source: ErrorSource.MIDDLEWARE, context: { module: 'edge' } });
     const standardError = handle(timeoutError(), { context: { route: '/search' } });
 
     expect(standardError.source).toBe(ErrorSource.MIDDLEWARE);
     expect(standardError.context).toMatchObject({ module: 'edge', route: '/search' });
+  });
+
+  test('a thrown non-Error carries its name into the captured message, as on the client', () => {
+    handleError(nsResult(), { source: ErrorSource.MIDDLEWARE });
+
+    expect(captureMessage).toHaveBeenCalledWith('NS_ERROR_NOT_INITIALIZED: Unknown error');
+  });
+
+  test('a thrown non-Error groups on its name, as on the client', () => {
+    handleError(nsResult(), { source: ErrorSource.MIDDLEWARE });
+
+    expect(scope.setFingerprint).toHaveBeenCalledWith([ErrorSource.MIDDLEWARE, 'NS_ERROR_NOT_INITIALIZED']);
+  });
+
+  test('a thrown non-Error carries its raw shape, as on the client', () => {
+    handleError({ name: 'ObjectError', code: 'EDGE_FAIL' }, { source: ErrorSource.MIDDLEWARE });
+
+    expect(extrasSetOn().rawError).toContain('EDGE_FAIL');
+  });
+
+  test('a rate limit is not reported from the edge either', () => {
+    handleError(
+      new AxiosError('Request failed', '429', config, {}, {
+        data: {},
+        status: 429,
+        statusText: '',
+        headers: {},
+        config,
+      } as AxiosError['response']),
+      { source: ErrorSource.MIDDLEWARE },
+    );
+
+    expect(captureException).not.toHaveBeenCalled();
+    expect(captureMessage).not.toHaveBeenCalled();
   });
 });

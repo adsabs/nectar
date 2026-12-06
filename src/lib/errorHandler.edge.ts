@@ -8,6 +8,7 @@
 import { edgeLogger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
 import { classifyError } from '@/lib/errors/classify';
+import { describeRawError, isReportableKind } from '@/lib/errors/reporting';
 import type { ErrorKind } from '@/lib/errors/types';
 
 /**
@@ -172,27 +173,31 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       timestamp: standardError.timestamp,
       statusCode: standardError.statusCode,
       url: standardError.url,
+      rawError:
+        standardError.originalError instanceof Error ? undefined : describeRawError(standardError.originalError),
     }).forEach(([key, value]) => {
       if (value !== undefined) {
         scope.setExtra(key, value);
       }
     });
 
+    const reportableAsException = standardError.originalError instanceof Error;
+
     if (fingerprint) {
       scope.setFingerprint(fingerprint);
     } else if (standardError.kind !== 'unknown') {
       scope.setFingerprint([standardError.source, standardError.kind]);
+    } else if (!reportableAsException) {
+      scope.setFingerprint([standardError.source, standardError.name]);
     }
 
-    if (standardError.originalError instanceof Error) {
+    if (reportableAsException) {
       Sentry.captureException(standardError.originalError);
     } else {
-      Sentry.captureMessage(standardError.message);
+      Sentry.captureMessage(`${standardError.name}: ${standardError.message}`);
     }
   });
 }
-
-const NON_REPORTABLE_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['too-many-requests']);
 
 /**
  * Edge-compatible error handler - the main entry point
@@ -206,7 +211,7 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
     logError(standardError);
   }
 
-  if (!skipSentry && !NON_REPORTABLE_KINDS.has(standardError.kind)) {
+  if (!skipSentry && isReportableKind(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 

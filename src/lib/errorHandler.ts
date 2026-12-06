@@ -12,6 +12,7 @@ import { logger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
 import axios from 'axios';
 import { classifyError } from '@/lib/errors/classify';
+import { describeRawError, isReportableKind } from '@/lib/errors/reporting';
 import type { ErrorKind } from '@/lib/errors/types';
 import { parseAPIError } from '@/utils/common/parseAPIError';
 
@@ -179,52 +180,6 @@ function logError(standardError: StandardError): void {
   }
 }
 
-const CREDENTIAL_KEY_PATTERN = /token|password|secret|authorization|cookie/i;
-const MAX_RAW_ERROR_LENGTH = 4096;
-
-function getRawErrorLabel(error: unknown): string {
-  if (error === null || typeof error !== 'object') {
-    return typeof error;
-  }
-  return Object.prototype.toString.call(error);
-}
-
-function safeStringify(value: unknown): string {
-  const seen = new WeakSet<object>();
-  try {
-    const result = JSON.stringify(value, (key, val) => {
-      if (CREDENTIAL_KEY_PATTERN.test(key)) {
-        return '[Redacted]';
-      }
-      if (typeof val === 'object' && val !== null) {
-        if (seen.has(val)) {
-          return '[Duplicate]';
-        }
-        seen.add(val);
-      }
-      return val;
-    });
-    return result ?? 'undefined';
-  } catch {
-    try {
-      return String(value);
-    } catch {
-      return '[unserializable]';
-    }
-  }
-}
-
-function truncate(value: string): string {
-  if (value.length <= MAX_RAW_ERROR_LENGTH) {
-    return value;
-  }
-  return `${value.slice(0, MAX_RAW_ERROR_LENGTH)}...[truncated]`;
-}
-
-function describeRawError(error: unknown): string {
-  return `${getRawErrorLabel(error)} ${truncate(safeStringify(error))}`;
-}
-
 /**
  * Reports a standardized error to Sentry
  */
@@ -298,8 +253,6 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
  * }
  * ```
  */
-const NON_REPORTABLE_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['too-many-requests']);
-
 export function handleError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   const { skipLogging = false, skipSentry = false } = options;
 
@@ -312,7 +265,7 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
   }
 
   // Report to Sentry (works on both client and server)
-  if (!skipSentry && !NON_REPORTABLE_KINDS.has(standardError.kind)) {
+  if (!skipSentry && isReportableKind(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 

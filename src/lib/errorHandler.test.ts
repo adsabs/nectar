@@ -278,17 +278,30 @@ describe('an API rate limit is not an application error', () => {
 describe('a non-Error carries its raw shape for diagnosis', () => {
   const extrasSetOn = () => Object.fromEntries(scope.setExtra.mock.calls.map(([key, value]) => [key, value]));
 
-  test('the raw value is attached so a collapsed message is still diagnosable', () => {
-    handleError({ name: 'ObjectError', detail: 'from recaptcha' }, { source: ErrorSource.WINDOW });
+  test('diagnostic keys keep their values, so a collapsed message stays diagnosable', () => {
+    handleError({ name: 'NS_ERROR_NOT_INITIALIZED', code: 2147500879 }, { source: ErrorSource.WINDOW });
 
-    expect(extrasSetOn().rawError).toContain('from recaptcha');
+    expect(extrasSetOn().rawError).toContain('NS_ERROR_NOT_INITIALIZED');
+    expect(extrasSetOn().rawError).toContain('2147500879');
   });
 
-  test('credential-shaped keys are redacted out of the raw value', () => {
+  test('a key outside the diagnostic set keeps its type and loses its value', () => {
+    handleError({ name: 'ObjectError', email: 'someone@example.org' }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).not.toContain('someone@example.org');
+    expect(extrasSetOn().rawError).toContain('[string]');
+  });
+
+  test('a credential does not reach Sentry under any key', () => {
     handleError({ name: 'ObjectError', authorization: 'Bearer hunter2' }, { source: ErrorSource.WINDOW });
 
     expect(extrasSetOn().rawError).not.toContain('hunter2');
-    expect(extrasSetOn().rawError).toContain('[Redacted]');
+  });
+
+  test('the object type survives, so the shape stays identifiable', () => {
+    handleError({ name: 'ObjectError' }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).toContain('[object Object]');
   });
 
   test('a cyclic value does not throw', () => {
