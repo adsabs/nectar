@@ -87,19 +87,21 @@ describe('Sentry grouping (criterion 3)', () => {
     expect(scope.setFingerprint).not.toHaveBeenCalled();
   });
 
-  test('a caller-supplied fingerprint still wins', () => {
-    handleError(timeoutError(), { source: ErrorSource.API, fingerprint: ['deliberate'] });
-
-    expect(scope.setFingerprint).toHaveBeenCalledTimes(1);
-    expect(scope.setFingerprint).toHaveBeenCalledWith(['deliberate']);
-  });
-
   test('the tag and the fingerprint cannot disagree about the kind', () => {
     handleError(timeoutError(), { source: ErrorSource.API, tags: { errorKind: 'something-else' } });
     const [[fingerprint]] = scope.setFingerprint.mock.calls;
 
     expect(tagsSetOn().errorKind).toBe('client-timeout');
     expect(tagsSetOn().errorKind).toBe(fingerprint[1]);
+  });
+});
+
+describe('caller overrides for Sentry grouping', () => {
+  test('a caller-supplied fingerprint still wins', () => {
+    handleError(timeoutError(), { source: ErrorSource.API, fingerprint: ['deliberate'] });
+
+    expect(scope.setFingerprint).toHaveBeenCalledTimes(1);
+    expect(scope.setFingerprint).toHaveBeenCalledWith(['deliberate']);
   });
 });
 
