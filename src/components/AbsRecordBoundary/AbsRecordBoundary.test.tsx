@@ -223,6 +223,18 @@ describe('AbsRecordBoundary renders an SSR page error for every abs page (criter
     expect(screen.getByText(ERROR_COPY['gateway-timeout'].body)).toBeInTheDocument();
   });
 
+  test('a persistent failure keeps the classified cause, which ServiceUnavailable does not carry', () => {
+    setQuery({ data: undefined, isLoading: false, isFetching: false, isError: true });
+    renderHarness(
+      <Harness
+        ssr={{ outcome: 'error', statusCode: 504, reason: 'gateway timeout' }}
+        pageError={{ kind: 'gateway-timeout', status: 504 }}
+      />,
+    );
+
+    expect(screen.getByText(ERROR_COPY['gateway-timeout'].body)).toBeInTheDocument();
+  });
+
   test('a recovered record retires the SSR error, so no retry advice outlives the failure', () => {
     setQuery({ data: { docs: [doc] }, isLoading: false, isFetching: false, isError: false });
     renderHarness(
