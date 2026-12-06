@@ -228,6 +228,92 @@ describe('third-party script errors are not reported', () => {
   });
 });
 
+describe('a thrown value with hostile getters cannot escape the handler', () => {
+  test.each([
+    [
+      'message',
+      {
+        get message(): string {
+          throw new Error('m');
+        },
+      },
+    ],
+    [
+      'name',
+      {
+        get name(): string {
+          throw new Error('n');
+        },
+      },
+    ],
+    [
+      'stack on an axios-shaped value',
+      {
+        isAxiosError: true,
+        get stack(): string {
+          throw new Error('s');
+        },
+      },
+    ],
+    [
+      'response on an axios-shaped value',
+      {
+        isAxiosError: true,
+        get response(): unknown {
+          throw new Error('r');
+        },
+      },
+    ],
+    [
+      'config on an axios-shaped value',
+      {
+        isAxiosError: true,
+        get config(): unknown {
+          throw new Error('c');
+        },
+      },
+    ],
+  ])('a throwing %s getter still reports rather than killing the listener', (_label, hostile) => {
+    expect(() => handleError(hostile, { source: ErrorSource.WINDOW })).not.toThrow();
+  });
+
+  test('the unreadable value is still reported, not silently dropped', () => {
+    handleError(
+      {
+        get message(): string {
+          throw new Error('m');
+        },
+      },
+      { source: ErrorSource.WINDOW },
+    );
+
+    expect(captureMessage).toHaveBeenCalledTimes(1);
+  });
+
+  test('a throwing getter degrades to the object fallback rather than the unreadable one', () => {
+    const standardError = normalizeError({
+      get message(): string {
+        throw new Error('m');
+      },
+    });
+
+    expect(standardError.name).toBe('ObjectError');
+    expect(standardError.kind).toBe('unknown');
+  });
+
+  test('a value that defeats normalization entirely is still named and classified', () => {
+    const standardError = normalizeError({
+      isAxiosError: true,
+      get config(): unknown {
+        throw new Error('c');
+      },
+    });
+
+    expect(standardError.name).toBe('UnreadableError');
+    expect(standardError.kind).toBe('unknown');
+  });
+});
+
 describe('an API rate limit is not an application error', () => {
   const rateLimited = () =>
     new AxiosError('Request failed with status code 429', 'ERR_BAD_REQUEST', config as AxiosError['config'], {}, {
@@ -294,10 +380,23 @@ describe('a non-Error carries its raw shape for diagnosis', () => {
     expect(extrasSetOn().rawError).toContain('[string]');
   });
 
-  test('a credential does not reach Sentry under any key', () => {
+  test('a credential does not reach Sentry under a top-level key', () => {
     handleError({ name: 'ObjectError', authorization: 'Bearer hunter2' }, { source: ErrorSource.WINDOW });
 
     expect(extrasSetOn().rawError).not.toContain('hunter2');
+  });
+
+  test('a credential nested under a non-diagnostic key does not reach Sentry either', () => {
+    handleError({ name: 'ObjectError', authorization: { message: 'Bearer hunter2' } }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).not.toContain('hunter2');
+  });
+
+  test('a long diagnostic value is bounded on its own, not after the whole object', () => {
+    handleError({ name: 'ObjectError', message: 'x'.repeat(5000) }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).toContain('[truncated]');
+    expect(String(extrasSetOn().rawError).length).toBeLessThan(1000);
   });
 
   test('the object type survives, so the shape stays identifiable', () => {
@@ -317,6 +416,27 @@ describe('a non-Error carries its raw shape for diagnosis', () => {
     handleError(new Error('boom'), { source: ErrorSource.WINDOW });
 
     expect(extrasSetOn()).not.toHaveProperty('rawError');
+  });
+});
+
+describe('suppression is an option, not a context value', () => {
+  test('skipSentry as a top-level option suppresses the report', () => {
+    handleError(timeoutError(), { source: ErrorSource.API, skipSentry: true });
+
+    expect(captureException).not.toHaveBeenCalled();
+    expect(captureMessage).not.toHaveBeenCalled();
+  });
+
+  test('skipSentry buried in context does not suppress, so callers cannot smuggle it', () => {
+    handleError(timeoutError(), { source: ErrorSource.API, context: { skipSentry: true } });
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+
+  test('handleAPIError puts its third argument in context, so it cannot carry suppression', () => {
+    handleAPIError(timeoutError(), '/v1/search/query', { skipSentry: true });
+
+    expect(captureException).toHaveBeenCalledTimes(1);
   });
 });
 

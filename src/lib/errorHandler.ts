@@ -12,7 +12,13 @@ import { logger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
 import axios from 'axios';
 import { classifyError } from '@/lib/errors/classify';
-import { describeRawError, isReportableKind } from '@/lib/errors/reporting';
+import {
+  describeRawError,
+  isReportableKind,
+  readProperty,
+  sentryFingerprint,
+  sentryMessage,
+} from '@/lib/errors/reporting';
 import type { ErrorKind } from '@/lib/errors/types';
 import { parseAPIError } from '@/utils/common/parseAPIError';
 
@@ -94,6 +100,24 @@ export interface ErrorHandlerOptions {
  * Normalizes any error type into a StandardError format
  */
 export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
+  try {
+    return describeError(error, options);
+  } catch {
+    const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
+    return {
+      message: 'Unknown error',
+      name: 'UnreadableError',
+      originalError: error,
+      source,
+      severity,
+      context,
+      timestamp: Date.now(),
+      kind: 'unknown',
+    };
+  }
+}
+
+function describeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
 
   const timestamp = Date.now();
@@ -124,10 +148,9 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
   }
   // Handle error-like objects
   else if (error && typeof error === 'object') {
-    const errorObj = error as Record<string, unknown>;
-    message = String(errorObj.message || errorObj.error || 'Unknown error');
-    name = String(errorObj.name || 'ObjectError');
-    stack = errorObj.stack as string | undefined;
+    message = String(readProperty(error, 'message') || readProperty(error, 'error') || 'Unknown error');
+    name = String(readProperty(error, 'name') || 'ObjectError');
+    stack = readProperty(error, 'stack') as string | undefined;
   }
 
   return {
@@ -216,19 +239,16 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
     });
 
     const reportableAsException = standardError.originalError instanceof Error;
+    const groupBy = sentryFingerprint(fingerprint, standardError, reportableAsException);
 
-    if (fingerprint) {
-      scope.setFingerprint(fingerprint);
-    } else if (standardError.kind !== 'unknown') {
-      scope.setFingerprint([standardError.source, standardError.kind]);
-    } else if (!reportableAsException) {
-      scope.setFingerprint([standardError.source, standardError.name]);
+    if (groupBy) {
+      scope.setFingerprint(groupBy);
     }
 
     if (reportableAsException) {
       Sentry.captureException(standardError.originalError);
     } else {
-      Sentry.captureMessage(`${standardError.name}: ${standardError.message}`);
+      Sentry.captureMessage(sentryMessage(standardError));
     }
   });
 }

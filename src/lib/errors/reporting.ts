@@ -4,10 +4,18 @@ const NON_REPORTABLE_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['too-ma
 
 export const isReportableKind = (kind: ErrorKind): boolean => !NON_REPORTABLE_KINDS.has(kind);
 
-const CREDENTIAL_KEY_PATTERN = /token|password|secret|authorization|cookie/i;
-const MAX_RAW_ERROR_LENGTH = 4096;
+export const readProperty = (value: unknown, key: string): unknown => {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  try {
+    return (value as Record<string, unknown>)[key];
+  } catch {
+    return undefined;
+  }
+};
 
-const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([
+const DIAGNOSTIC_KEYS = [
   'name',
   'code',
   'type',
@@ -18,50 +26,87 @@ const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([
   'colno',
   'status',
   'statusText',
-]);
+] as const;
 
-const getRawErrorLabel = (error: unknown): string => {
+const MAX_VALUE_LENGTH = 256;
+
+const describeValue = (value: unknown): string => {
+  if (typeof value === 'string') {
+    return value.length <= MAX_VALUE_LENGTH ? value : `${value.slice(0, MAX_VALUE_LENGTH)}...[truncated]`;
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return `[${typeof value}]`;
+};
+
+const describeLabel = (error: unknown): string => {
   if (error === null || typeof error !== 'object') {
     return typeof error;
   }
-  return Object.prototype.toString.call(error);
+  try {
+    return Object.prototype.toString.call(error);
+  } catch {
+    return 'object';
+  }
 };
 
-const safeStringify = (value: unknown): string => {
-  const seen = new WeakSet<object>();
+const MAX_SUMMARISED_KEYS = 20;
+
+const ownKeys = (error: unknown): string[] => {
   try {
-    const result = JSON.stringify(value, (key, val) => {
-      if (key === '') {
-        return val;
-      }
-      if (typeof val === 'object' && val !== null) {
-        if (seen.has(val)) {
-          return '[Duplicate]';
-        }
-        seen.add(val);
-        return val;
-      }
-      if (CREDENTIAL_KEY_PATTERN.test(key) || !DIAGNOSTIC_KEYS.has(key)) {
-        return `[${typeof val}]`;
-      }
-      return val;
-    });
-    return result ?? 'undefined';
+    return Object.keys(error as object);
   } catch {
-    try {
-      return String(value);
-    } catch {
-      return '[unserializable]';
+    return [];
+  }
+};
+
+export const describeRawError = (error: unknown): string => {
+  const label = describeLabel(error);
+  if (typeof error !== 'object' || error === null) {
+    return label;
+  }
+
+  const diagnostic = new Set<string>(DIAGNOSTIC_KEYS);
+  const fields: string[] = [];
+
+  for (const key of DIAGNOSTIC_KEYS) {
+    const value = readProperty(error, key);
+    if (value !== undefined) {
+      fields.push(`${key}=${describeValue(value)}`);
     }
   }
-};
 
-const truncate = (value: string): string => {
-  if (value.length <= MAX_RAW_ERROR_LENGTH) {
-    return value;
+  for (const key of ownKeys(error)
+    .filter((key) => !diagnostic.has(key))
+    .slice(0, MAX_SUMMARISED_KEYS)) {
+    fields.push(`${key}=[${typeof readProperty(error, key)}]`);
   }
-  return `${value.slice(0, MAX_RAW_ERROR_LENGTH)}...[truncated]`;
+
+  return fields.length > 0 ? `${label} ${fields.join(' ')}` : label;
 };
 
-export const describeRawError = (error: unknown): string =>
-  `${getRawErrorLabel(error)} ${truncate(safeStringify(error))}`;
+interface GroupingInput {
+  source: string;
+  kind: ErrorKind;
+  name: string;
+}
+
+export const sentryFingerprint = (
+  callerSupplied: string[] | undefined,
+  { source, kind, name }: GroupingInput,
+  reportableAsException: boolean,
+): string[] | undefined => {
+  if (callerSupplied) {
+    return callerSupplied;
+  }
+  if (kind !== 'unknown') {
+    return [source, kind];
+  }
+  if (!reportableAsException) {
+    return [source, name];
+  }
+  return undefined;
+};
+
+export const sentryMessage = ({ name, message }: { name: string; message: string }): string => `${name}: ${message}`;

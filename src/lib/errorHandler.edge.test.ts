@@ -58,6 +58,24 @@ describe('edge normalizeError classification (criterion 3)', () => {
   });
 });
 
+describe('edge normalizeError reads an error-like object fully', () => {
+  test('a serialized error-like object keeps its status and url, not just its message', () => {
+    const standardError = normalizeError({
+      name: 'MiddlewareError',
+      message: 'session init failed',
+      status: 503,
+      url: '/v1/accounts/bootstrap',
+    });
+
+    expect(standardError).toMatchObject({
+      name: 'MiddlewareError',
+      message: 'session init failed',
+      statusCode: 503,
+      url: '/v1/accounts/bootstrap',
+    });
+  });
+});
+
 describe('edge Sentry tagging and grouping (criterion 3)', () => {
   test('the ErrorKind reaches Sentry as a tag', () => {
     handleError(timeoutError(), { source: ErrorSource.MIDDLEWARE });
