@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const SRC = path.resolve(__dirname, '..');
 
-const SOURCE_EXTENSIONS = ['.ts', '.tsx'];
+const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
 const TEST_FILE = /\.test\./;
 
 type Source = { relativePath: string; contents: string };
