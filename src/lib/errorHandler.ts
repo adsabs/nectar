@@ -11,6 +11,15 @@
 import { logger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
 import axios from 'axios';
+import { classifyError } from '@/lib/errors/classify';
+import {
+  describeRawError,
+  isReportableKind,
+  readProperty,
+  sentryFingerprint,
+  sentryMessage,
+} from '@/lib/errors/reporting';
+import type { ErrorKind } from '@/lib/errors/types';
 import { parseAPIError } from '@/utils/common/parseAPIError';
 
 /**
@@ -62,6 +71,7 @@ export interface StandardError {
   statusCode?: number;
   /** URL or endpoint where error occurred */
   url?: string;
+  kind: ErrorKind;
 }
 
 /**
@@ -90,6 +100,24 @@ export interface ErrorHandlerOptions {
  * Normalizes any error type into a StandardError format
  */
 export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
+  try {
+    return describeError(error, options);
+  } catch (normalizationFailure) {
+    const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
+    return {
+      message: 'Unknown error',
+      name: 'UnreadableError',
+      originalError: error,
+      source,
+      severity,
+      context: { ...context, normalizationFailure: describeRawError(normalizationFailure) },
+      timestamp: Date.now(),
+      kind: 'unknown',
+    };
+  }
+}
+
+function describeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
 
   const timestamp = Date.now();
@@ -103,9 +131,9 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
   if (axios.isAxiosError(error)) {
     message = parseAPIError(error);
     name = 'APIError';
-    stack = error.stack;
-    statusCode = error.response?.status;
-    url = error.config?.url;
+    stack = readProperty(error, 'stack') as string | undefined;
+    statusCode = readProperty(readProperty(error, 'response'), 'status') as number | undefined;
+    url = readProperty(readProperty(error, 'config'), 'url') as string | undefined;
   }
   // Handle Error instances
   else if (error instanceof Error) {
@@ -120,10 +148,9 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
   }
   // Handle error-like objects
   else if (error && typeof error === 'object') {
-    const errorObj = error as Record<string, unknown>;
-    message = String(errorObj.message || errorObj.error || 'Unknown error');
-    name = String(errorObj.name || 'ObjectError');
-    stack = errorObj.stack as string | undefined;
+    message = String(readProperty(error, 'message') || readProperty(error, 'error') || 'Unknown error');
+    name = String(readProperty(error, 'name') || 'ObjectError');
+    stack = readProperty(error, 'stack') as string | undefined;
   }
 
   return {
@@ -137,6 +164,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
     timestamp,
     statusCode,
     url,
+    kind: classifyError(error).kind,
   };
 }
 
@@ -192,6 +220,7 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       ...tags,
       source: standardError.source,
       errorName: standardError.name,
+      errorKind: standardError.kind,
     }).forEach(([key, value]) => {
       scope.setTag(key, String(value));
     });
@@ -201,20 +230,25 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       timestamp: standardError.timestamp,
       statusCode: standardError.statusCode,
       url: standardError.url,
+      rawError:
+        standardError.originalError instanceof Error ? undefined : describeRawError(standardError.originalError),
     }).forEach(([key, value]) => {
       if (value !== undefined) {
         scope.setExtra(key, value);
       }
     });
 
-    if (fingerprint) {
-      scope.setFingerprint(fingerprint);
+    const reportableAsException = standardError.originalError instanceof Error;
+    const groupBy = sentryFingerprint(fingerprint, standardError, reportableAsException);
+
+    if (groupBy) {
+      scope.setFingerprint(groupBy);
     }
 
-    if (standardError.originalError instanceof Error) {
+    if (reportableAsException) {
       Sentry.captureException(standardError.originalError);
     } else {
-      Sentry.captureMessage(standardError.message);
+      Sentry.captureMessage(sentryMessage(standardError));
     }
   });
 }
@@ -251,22 +285,50 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
   }
 
   // Report to Sentry (works on both client and server)
-  if (!skipSentry) {
+  if (!skipSentry && isReportableKind(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 
   return standardError;
 }
 
+const REPORTED_MARKER = '__reportedToSentry';
+
+export function markErrorReported(error: unknown): void {
+  if (typeof error !== 'object' || error === null) {
+    return;
+  }
+
+  try {
+    Object.defineProperty(error, REPORTED_MARKER, {
+      value: true,
+      enumerable: false,
+      configurable: true,
+    });
+  } catch {
+    return;
+  }
+}
+
+export function wasErrorReported(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  return Reflect.get(error, REPORTED_MARKER) === true;
+}
+
 /**
  * Specialized handler for React Query errors
  */
 export function handleQueryError(error: unknown, context?: Record<string, unknown>): StandardError {
-  return handleError(error, {
+  const standardError = handleError(error, {
     source: ErrorSource.REACT_QUERY,
     context,
     tags: { component: 'react-query' },
   });
+  markErrorReported(error);
+  return standardError;
 }
 
 /**
@@ -301,6 +363,18 @@ export function handleAPIError(error: unknown, endpoint?: string, context?: Reco
   });
 }
 
+export function isFirstPartyScript(scriptUrl?: string): boolean {
+  if (!scriptUrl || typeof window === 'undefined') {
+    return true;
+  }
+
+  try {
+    return new URL(scriptUrl, window.location.href).origin === window.location.origin;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Specialized handler for window-level errors
  */
@@ -318,6 +392,7 @@ export function handleWindowError(
       colno,
     },
     tags: { component: 'window' },
+    skipSentry: !isFirstPartyScript(source),
   });
 }
 
