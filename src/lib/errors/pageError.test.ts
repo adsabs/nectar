@@ -1,7 +1,8 @@
 import { AxiosError } from 'axios';
 import { describe, expect, test } from 'vitest';
 
-import { toPageError } from './pageError';
+import { ERROR_COPY } from './copy';
+import { getPageErrorCopy, toPageError } from './pageError';
 
 const config = { timeout: 30000, url: '/v1/search/query' } as AxiosError['config'];
 
@@ -44,5 +45,17 @@ describe('toPageError (criterion 8)', () => {
 
   test('an unrecognized failure still produces a renderable kind', () => {
     expect(toPageError(new Error('boom'))).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('getPageErrorCopy survives a kind it does not know', () => {
+  test('a kind outside the copy table falls back to the unknown copy', () => {
+    const fromANewerServer = { kind: 'quota-exhausted' } as unknown as Parameters<typeof getPageErrorCopy>[0];
+
+    expect(getPageErrorCopy(fromANewerServer)).toEqual(ERROR_COPY.unknown);
+  });
+
+  test('a known kind still gets its own copy', () => {
+    expect(getPageErrorCopy({ kind: 'gateway-timeout' })).toEqual(ERROR_COPY['gateway-timeout']);
   });
 });

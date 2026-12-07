@@ -146,11 +146,7 @@ function hasSyntaxErrorMetadata(metadata: unknown): boolean {
   return metadata.some((entry) => typeof entry === 'string' && SOLR_SYNTAX_ERROR_METADATA.test(entry));
 }
 
-function classifySolrBody(response: Record<string, unknown>, status: number | undefined): AppError | undefined {
-  const body = getSolrErrorBody(response);
-  if (!body) {
-    return undefined;
-  }
+function classifySolrBody(body: SolrErrorBody, status: number | undefined): AppError | undefined {
   const pattern = SOLR_PATTERNS.find(({ re }) => re.test(body.msg));
   if (pattern) {
     return buildSolrAppError(pattern.kind, body.msg, status);
@@ -223,12 +219,13 @@ function classifyTransport(error: AxiosLikeError): AppError {
 
 function classifyResponse(error: AxiosLikeError, response: Record<string, unknown>): AppError {
   const status = readNumber(response.status);
-  const originalMessage = readString(error.message);
+  const body = getSolrErrorBody(response);
+  const originalMessage = body?.msg ?? readString(error.message);
   const authoritativeKind = status !== undefined ? mapAuthoritativeStatus(status) : undefined;
   if (authoritativeKind) {
     return { kind: authoritativeKind, status, originalMessage };
   }
-  const solrError = classifySolrBody(response, status);
+  const solrError = body ? classifySolrBody(body, status) : undefined;
   if (solrError) {
     return solrError;
   }

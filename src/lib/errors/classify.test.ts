@@ -181,3 +181,30 @@ describe('classifyError non-axios input (criterion 2)', () => {
     expect(error.originalMessage).toBe('timeout of 30000ms exceeded');
   });
 });
+
+describe('classifyError keeps the solr complaint for diagnostics (criterion 2)', () => {
+  test('a body matching no pattern still carries its message, not the axios summary', () => {
+    const error = classifyError(
+      httpError(400, solrBody('novel backend complaint'), 'Request failed with status code 400'),
+    );
+
+    expect(error.kind).toBe('bad-request');
+    expect(error.originalMessage).toBe('novel backend complaint');
+  });
+
+  test('an authoritative status does not discard the body message', () => {
+    const error = classifyError(
+      httpError(429, solrBody('rate limit exceeded for this token', 429), 'Request failed with status code 429'),
+    );
+
+    expect(error.kind).toBe('too-many-requests');
+    expect(error.originalMessage).toBe('rate limit exceeded for this token');
+  });
+
+  test('without a solr body the axios message is still used', () => {
+    const error = classifyError(httpError(500, {}, 'Request failed with status code 500'));
+
+    expect(error.kind).toBe('server-error');
+    expect(error.originalMessage).toBe('Request failed with status code 500');
+  });
+});

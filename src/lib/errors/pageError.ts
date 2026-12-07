@@ -1,5 +1,5 @@
 import { classifyError } from './classify';
-import { getErrorCopy } from './copy';
+import { ERROR_COPY, getErrorCopy } from './copy';
 import type { AppError, ErrorCopy, ErrorKind, FieldErrorKind } from './types';
 
 export interface PageError {
@@ -41,4 +41,5 @@ const toAppError = (pageError: PageError): AppError => {
   return { kind: pageError.kind, status: pageError.status };
 };
 
-export const getPageErrorCopy = (pageError: PageError): ErrorCopy => getErrorCopy(toAppError(pageError));
+export const getPageErrorCopy = (pageError: PageError): ErrorCopy =>
+  pageError.kind in ERROR_COPY ? getErrorCopy(toAppError(pageError)) : ERROR_COPY.unknown;

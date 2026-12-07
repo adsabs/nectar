@@ -51,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  router.asPath = '/search';
   vi.clearAllMocks();
 });
 
