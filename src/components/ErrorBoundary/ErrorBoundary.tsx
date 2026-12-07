@@ -26,6 +26,7 @@ export interface IAppErrorBoundaryProps {
   component?: string;
   context?: Record<string, unknown>;
   reportToSentry?: boolean;
+  resetKeys?: unknown[];
 }
 
 const DefaultErrorFallback = (): ReactNode => {
@@ -66,10 +67,12 @@ export const AppErrorBoundary = ({
   component,
   context,
   reportToSentry = true,
+  resetKeys,
 }: IAppErrorBoundaryProps) => (
   <QueryErrorResetBoundary>
     {({ reset }) => (
       <ErrorBoundary
+        resetKeys={resetKeys}
         onReset={() => {
           onReset?.();
           reset();

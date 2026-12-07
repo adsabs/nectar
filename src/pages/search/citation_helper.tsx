@@ -161,7 +161,7 @@ export const CitationHelperPage: NextPage<ICitationHelperPageProps> = ({ query, 
         </Heading>
         <PageError error={pageError} />
         <Box pt="1">
-          {error ? (
+          {pageError ? null : error ? (
             <Alert status="error">
               <AlertIcon />
               {error}

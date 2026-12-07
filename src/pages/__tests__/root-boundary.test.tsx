@@ -129,6 +129,26 @@ describe('root error boundary (criterion 6)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  test('navigating away from a crashed page clears the error card', () => {
+    const { rerender } = render(
+      <Layout>
+        <Boom />
+      </Layout>,
+    );
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    router.asPath = '/';
+    rerender(
+      <Layout>
+        <div>the next page</div>
+      </Layout>,
+    );
+
+    expect(screen.getByText('the next page')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   test('a page that renders normally is left alone', () => {
     render(
       <Layout>

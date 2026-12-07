@@ -46,7 +46,9 @@ export const Layout: FC<{ children: ReactNode }> = ({ children }) => {
       <main>
         {isLandingPage && <LandingTabs />}
         <Container maxW={isLandingPage ? 'container.md' : 'container.xl'} id="main-content">
-          <AppErrorBoundary component="Layout">{children}</AppErrorBoundary>
+          <AppErrorBoundary component="Layout" resetKeys={[router.asPath]}>
+            {children}
+          </AppErrorBoundary>
         </Container>
       </main>
       {isPrint ? null : <Footer />}
