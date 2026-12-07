@@ -20,6 +20,7 @@ import { useIsClient } from '@/lib/useIsClient';
 import { Providers } from '@/providers';
 import { UserSync } from '@/components/UserSync/UserSync';
 import { LegacyHashRedirect } from '@/components/LegacyHashRedirect/LegacyHashRedirect';
+import { DevErrorOverlay } from '@/components/DevErrorOverlay/DevErrorOverlay';
 
 if (process.env.NEXT_PUBLIC_API_MOCKING === 'enabled' && process.env.NODE_ENV !== 'production') {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -73,6 +74,7 @@ function NectarApp({ Component, pageProps }: AppProps): ReactElement {
         <Layout>
           <Component {...pageProps} />
         </Layout>
+        {process.env.NODE_ENV === 'production' ? null : <DevErrorOverlay />}
       </Providers>
     </>
   );
