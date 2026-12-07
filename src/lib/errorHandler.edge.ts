@@ -7,6 +7,15 @@
 
 import { edgeLogger } from '@/logger';
 import * as Sentry from '@sentry/nextjs';
+import { classifyError } from '@/lib/errors/classify';
+import {
+  describeRawError,
+  isReportableKind,
+  readProperty,
+  sentryFingerprint,
+  sentryMessage,
+} from '@/lib/errors/reporting';
+import type { ErrorKind } from '@/lib/errors/types';
 
 /**
  * Error severity levels aligned with Sentry's levels
@@ -47,6 +56,7 @@ export interface StandardError {
   timestamp: number;
   statusCode?: number;
   url?: string;
+  kind: ErrorKind;
 }
 
 /**
@@ -68,6 +78,24 @@ export interface ErrorHandlerOptions {
  * Edge-compatible version without axios dependency
  */
 export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
+  try {
+    return describeError(error, options);
+  } catch (normalizationFailure) {
+    const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
+    return {
+      message: 'Unknown error',
+      name: 'UnreadableError',
+      originalError: error,
+      source,
+      severity,
+      context: { ...context, normalizationFailure: describeRawError(normalizationFailure) },
+      timestamp: Date.now(),
+      kind: 'unknown',
+    };
+  }
+}
+
+function describeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
 
   const timestamp = Date.now();
@@ -85,12 +113,11 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
     message = error;
     name = 'StringError';
   } else if (error && typeof error === 'object') {
-    const errorObj = error as Record<string, unknown>;
-    message = String(errorObj.message || errorObj.error || 'Unknown error');
-    name = String(errorObj.name || 'ObjectError');
-    stack = errorObj.stack as string | undefined;
-    statusCode = errorObj.status as number | undefined;
-    url = errorObj.url as string | undefined;
+    message = String(readProperty(error, 'message') || readProperty(error, 'error') || 'Unknown error');
+    name = String(readProperty(error, 'name') || 'ObjectError');
+    stack = readProperty(error, 'stack') as string | undefined;
+    statusCode = readProperty(error, 'status') as number | undefined;
+    url = readProperty(error, 'url') as string | undefined;
   }
 
   return {
@@ -104,6 +131,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
     timestamp,
     statusCode,
     url,
+    kind: classifyError(error).kind,
   };
 }
 
@@ -158,6 +186,7 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       ...tags,
       source: standardError.source,
       errorName: standardError.name,
+      errorKind: standardError.kind,
     }).forEach(([key, value]) => {
       scope.setTag(key, String(value));
     });
@@ -167,20 +196,25 @@ function reportToSentry(standardError: StandardError, options: ErrorHandlerOptio
       timestamp: standardError.timestamp,
       statusCode: standardError.statusCode,
       url: standardError.url,
+      rawError:
+        standardError.originalError instanceof Error ? undefined : describeRawError(standardError.originalError),
     }).forEach(([key, value]) => {
       if (value !== undefined) {
         scope.setExtra(key, value);
       }
     });
 
-    if (fingerprint) {
-      scope.setFingerprint(fingerprint);
+    const reportableAsException = standardError.originalError instanceof Error;
+    const groupBy = sentryFingerprint(fingerprint, standardError, reportableAsException);
+
+    if (groupBy) {
+      scope.setFingerprint(groupBy);
     }
 
-    if (standardError.originalError instanceof Error) {
+    if (reportableAsException) {
       Sentry.captureException(standardError.originalError);
     } else {
-      Sentry.captureMessage(standardError.message);
+      Sentry.captureMessage(sentryMessage(standardError));
     }
   });
 }
@@ -197,7 +231,7 @@ export function handleError(error: unknown, options: ErrorHandlerOptions = {}): 
     logError(standardError);
   }
 
-  if (!skipSentry) {
+  if (!skipSentry && isReportableKind(standardError.kind)) {
     reportToSentry(standardError, options);
   }
 
