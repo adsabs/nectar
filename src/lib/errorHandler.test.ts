@@ -301,7 +301,7 @@ describe('a thrown value with hostile getters cannot escape the handler', () => 
     expect(standardError.kind).toBe('unknown');
   });
 
-  test('a value that defeats normalization entirely is still named and classified', () => {
+  test('an axios-shaped value with hostile reads still normalizes, rather than falling back', () => {
     const standardError = normalizeError({
       isAxiosError: true,
       get config(): unknown {
@@ -309,8 +309,19 @@ describe('a thrown value with hostile getters cannot escape the handler', () => 
       },
     });
 
+    expect(standardError.name).toBe('APIError');
+  });
+
+  test('a value that defeats normalization entirely is named and records why', () => {
+    const standardError = normalizeError({
+      get isAxiosError(): boolean {
+        throw new Error('shape probe exploded');
+      },
+    });
+
     expect(standardError.name).toBe('UnreadableError');
     expect(standardError.kind).toBe('unknown');
+    expect(String(standardError.context?.normalizationFailure)).toContain('shape probe exploded');
   });
 });
 
@@ -386,8 +397,18 @@ describe('a non-Error carries its raw shape for diagnosis', () => {
     expect(extrasSetOn().rawError).not.toContain('hunter2');
   });
 
-  test('a credential nested under a non-diagnostic key does not reach Sentry either', () => {
-    handleError({ name: 'ObjectError', authorization: { message: 'Bearer hunter2' } }, { source: ErrorSource.WINDOW });
+  test('a credential inside an object under a diagnostic key does not reach Sentry', () => {
+    handleError({ name: 'ObjectError', message: { authorization: 'Bearer hunter2' } }, { source: ErrorSource.WINDOW });
+
+    expect(extrasSetOn().rawError).not.toContain('hunter2');
+    expect(extrasSetOn().rawError).toContain('message=[object]');
+  });
+
+  test('a credential nested arbitrarily deep does not reach Sentry', () => {
+    handleError(
+      { name: 'ObjectError', result: { inner: { authorization: 'Bearer hunter2' } } },
+      { source: ErrorSource.WINDOW },
+    );
 
     expect(extrasSetOn().rawError).not.toContain('hunter2');
   });

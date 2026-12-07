@@ -80,7 +80,7 @@ export interface ErrorHandlerOptions {
 export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   try {
     return describeError(error, options);
-  } catch {
+  } catch (normalizationFailure) {
     const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
     return {
       message: 'Unknown error',
@@ -88,7 +88,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
       originalError: error,
       source,
       severity,
-      context,
+      context: { ...context, normalizationFailure: describeRawError(normalizationFailure) },
       timestamp: Date.now(),
       kind: 'unknown',
     };

@@ -102,7 +102,7 @@ export interface ErrorHandlerOptions {
 export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}): StandardError {
   try {
     return describeError(error, options);
-  } catch {
+  } catch (normalizationFailure) {
     const { source = ErrorSource.MANUAL, severity = ErrorSeverity.ERROR, context = {} } = options;
     return {
       message: 'Unknown error',
@@ -110,7 +110,7 @@ export function normalizeError(error: unknown, options: ErrorHandlerOptions = {}
       originalError: error,
       source,
       severity,
-      context,
+      context: { ...context, normalizationFailure: describeRawError(normalizationFailure) },
       timestamp: Date.now(),
       kind: 'unknown',
     };
@@ -131,9 +131,9 @@ function describeError(error: unknown, options: ErrorHandlerOptions = {}): Stand
   if (axios.isAxiosError(error)) {
     message = parseAPIError(error);
     name = 'APIError';
-    stack = error.stack;
-    statusCode = error.response?.status;
-    url = error.config?.url;
+    stack = readProperty(error, 'stack') as string | undefined;
+    statusCode = readProperty(readProperty(error, 'response'), 'status') as number | undefined;
+    url = readProperty(readProperty(error, 'config'), 'url') as string | undefined;
   }
   // Handle Error instances
   else if (error instanceof Error) {
