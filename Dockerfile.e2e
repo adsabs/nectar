@@ -19,4 +19,4 @@ ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "PORT=${PORT:-8000} pnpm next dev -H 0.0.0.0"]
+CMD ["sh", "-c", "PORT=${PORT:-8000} pnpm next dev --webpack -H 0.0.0.0"]

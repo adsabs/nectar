@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures/nectar.fixture';
+import { landedUrl } from '../../fixtures/navigation';
 
 test.describe('Middleware MVP', () => {
   test.beforeEach(async ({ searchPage, resetStub }) => {
@@ -13,9 +14,10 @@ test.describe('Middleware MVP', () => {
       'x-test-scenario': 'bootstrap-failure',
     });
 
-    await freshPage.goto(`${nectarUrl}/search`, { waitUntil: 'load' });
+    const landed = landedUrl(await freshPage.goto(`${nectarUrl}/search`, { waitUntil: 'load' }));
 
-    await freshPage.waitForURL(/\/\?notify=api-connect-failed/);
+    expect(landed.pathname).toBe('/');
+    expect(landed.searchParams.get('notify')).toBe('api-connect-failed');
 
     const stubUrl = process.env.STUB_URL || 'http://127.0.0.1:18080';
     const response = await request.get(`${stubUrl}/__test__/calls`);

@@ -1,80 +1,111 @@
-import { renderHook } from '@/test-utils';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { useSaveScrollPosition, useScrollRestoration } from './useScrollRestoration';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { saveScrollPosition, takeSavedRowIndex } from './useScrollRestoration';
 
 const SCROLL_POSITION_KEY = 'search-scroll-position';
+const SCROLL_ROW_INDEX_KEY = 'search-scroll-row-index';
+const ROW_HEIGHT = 150;
 
-const mocks = vi.hoisted(() => ({
-  useRouter: vi.fn(() => ({ pathname: '/search' })),
-}));
+const mountWindowedRows = (count: number, firstVisibleIndex: number) => {
+  const results = document.createElement('div');
+  results.id = 'results';
+  for (let i = 0; i < count; i += 1) {
+    const row = document.createElement('div');
+    row.setAttribute('data-index', String(firstVisibleIndex + i));
+    Object.defineProperty(row, 'offsetHeight', { value: ROW_HEIGHT, configurable: true });
+    row.getBoundingClientRect = () => ({ top: i * ROW_HEIGHT - 20, height: ROW_HEIGHT } as DOMRect);
+    results.appendChild(row);
+  }
+  document.body.appendChild(results);
+};
 
-vi.mock('next/router', () => ({ useRouter: mocks.useRouter }));
+beforeEach(() => {
+  window.history.pushState({}, '', '/search?q=star');
+  Object.defineProperty(window, 'scrollY', { value: 12345, configurable: true });
+  sessionStorage.clear();
+});
 
-const flushFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+afterEach(() => {
+  document.body.innerHTML = '';
+});
 
-describe('useScrollRestoration', () => {
-  let scrollTo: ReturnType<typeof vi.spyOn>;
+test('a windowed list saves the top visible row index instead of a pixel offset', () => {
+  mountWindowedRows(5, 180);
 
-  beforeEach(() => {
-    mocks.useRouter.mockReturnValue({ pathname: '/search' });
-    sessionStorage.clear();
-    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-  });
+  saveScrollPosition();
 
-  afterEach(() => {
-    scrollTo.mockRestore();
-    sessionStorage.clear();
-  });
+  expect(JSON.parse(sessionStorage.getItem(SCROLL_ROW_INDEX_KEY))).toEqual({ index: 180, search: 'q=star' });
+  expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBeNull();
+});
 
-  describe('the page-level hook restores a saved position (criterion 5)', () => {
-    test('scrolls to the saved position and clears it', async () => {
-      sessionStorage.setItem(SCROLL_POSITION_KEY, '2750');
+test('a row index saved on the search page is not consumed off it', () => {
+  mountWindowedRows(3, 42);
+  saveScrollPosition();
 
-      renderHook(() => useScrollRestoration());
-      await flushFrame();
+  window.history.pushState({}, '', '/abs/2020arXiv/references');
 
-      expect(scrollTo).toHaveBeenCalledWith({ top: 2750, behavior: 'auto' });
-      expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBeNull();
-    });
+  expect(takeSavedRowIndex()).toBeNull();
+  expect(sessionStorage.getItem(SCROLL_ROW_INDEX_KEY)).not.toBeNull();
+});
 
-    test('does not scroll when no position was saved', async () => {
-      renderHook(() => useScrollRestoration());
-      await flushFrame();
+test('a row index saved under a different query is not applied to it', () => {
+  mountWindowedRows(3, 42);
+  saveScrollPosition();
 
-      expect(scrollTo).not.toHaveBeenCalled();
-      expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBeNull();
-    });
+  window.history.pushState({}, '', '/search?q=quasar');
 
-    test('does not scroll when the route is not /search', async () => {
-      mocks.useRouter.mockReturnValue({ pathname: '/abs/[id]/abstract' });
-      sessionStorage.setItem(SCROLL_POSITION_KEY, '2750');
+  expect(takeSavedRowIndex()).toBeNull();
+});
 
-      renderHook(() => useScrollRestoration());
-      await flushFrame();
+test('a detour through another search does not destroy the saved index', () => {
+  mountWindowedRows(3, 42);
+  saveScrollPosition();
 
-      expect(scrollTo).not.toHaveBeenCalled();
-      expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBe('2750');
-    });
-  });
+  window.history.pushState({}, '', '/search?q=quasar');
+  expect(takeSavedRowIndex()).toBeNull();
 
-  describe('the save-only hook never restores (criterion 5)', () => {
-    test('leaves a saved position untouched', async () => {
-      sessionStorage.setItem(SCROLL_POSITION_KEY, '2750');
+  window.history.pushState({}, '', '/search?q=star');
+  expect(takeSavedRowIndex()).toBe(42);
+});
 
-      renderHook(() => useSaveScrollPosition());
-      await flushFrame();
+test('a garbage entry is dropped rather than retried forever', () => {
+  sessionStorage.setItem(SCROLL_ROW_INDEX_KEY, 'not json');
 
-      expect(scrollTo).not.toHaveBeenCalled();
-      expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBe('2750');
-    });
+  expect(takeSavedRowIndex()).toBeNull();
+  expect(sessionStorage.getItem(SCROLL_ROW_INDEX_KEY)).toBeNull();
+});
 
-    test('still writes the current position when asked', () => {
-      Object.defineProperty(window, 'scrollY', { value: 412, configurable: true });
+test('volatile url params do not break the match', () => {
+  mountWindowedRows(3, 42);
+  saveScrollPosition();
 
-      const { result } = renderHook(() => useSaveScrollPosition());
-      result.current.saveScrollPosition();
+  window.history.pushState({}, '', '/search?q=star&d=general');
 
-      expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBe('412');
-    });
-  });
+  expect(takeSavedRowIndex()).toBe(42);
+});
+
+test('an ordinary list saves the pixel offset and no row index', () => {
+  document.body.innerHTML = '<div id="results"><div>no windowed rows here</div></div>';
+
+  saveScrollPosition();
+
+  expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBe('12345');
+  expect(sessionStorage.getItem(SCROLL_ROW_INDEX_KEY)).toBeNull();
+});
+
+test('taking the row index consumes it, so a remount does not scroll again', () => {
+  mountWindowedRows(3, 42);
+  saveScrollPosition();
+
+  expect(takeSavedRowIndex()).toBe(42);
+  expect(takeSavedRowIndex()).toBeNull();
+});
+
+test('saving off the search page is ignored', () => {
+  window.history.pushState({}, '', '/abs/2020arXiv/abstract');
+  mountWindowedRows(3, 42);
+
+  saveScrollPosition();
+
+  expect(sessionStorage.getItem(SCROLL_ROW_INDEX_KEY)).toBeNull();
+  expect(sessionStorage.getItem(SCROLL_POSITION_KEY)).toBeNull();
 });
