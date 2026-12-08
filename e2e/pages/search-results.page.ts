@@ -38,6 +38,29 @@ export class SearchResultsPage extends SearchPage {
     return this.page.getByTestId('pagination-numperpage');
   }
 
+  get pageSelectButton(): Locator {
+    return this.page.getByTestId('pagination-select-page');
+  }
+
+  get pagePickerInput(): Locator {
+    return this.page.locator('input[role="spinbutton"]');
+  }
+
+  get compatBadge(): Locator {
+    return this.page.getByTestId('compat-mode-badge');
+  }
+
+  get resultCount(): Locator {
+    return this.page.getByRole('status').filter({ hasText: /Your search returned/ });
+  }
+
+  async gotoPage(page: number): Promise<void> {
+    await this.pageSelectButton.first().click();
+    const picker = this.pagePickerInput.first();
+    await picker.fill(String(page));
+    await picker.press('Enter');
+  }
+
   get facetRootItems(): Locator {
     return this.page.getByTestId('search-facet-root-item');
   }

@@ -1,4 +1,4 @@
-import { Page, BrowserContext, Response } from '@playwright/test';
+import { Page, BrowserContext, Locator, Response } from '@playwright/test';
 
 const headersByPage = new WeakMap<Page, Record<string, string>>();
 
@@ -6,6 +6,15 @@ export abstract class BasePage {
   constructor(protected readonly page: Page, protected readonly context: BrowserContext, readonly baseUrl: string) {}
 
   protected abstract readonly path: string;
+
+  get disciplineSelector(): Locator {
+    return this.page.locator('#theme-selector');
+  }
+
+  async chooseDiscipline(label: string): Promise<void> {
+    await this.disciplineSelector.click();
+    await this.page.getByText(label, { exact: true }).click();
+  }
 
   protected async mergeExtraHeaders(headers: Record<string, string>): Promise<void> {
     const extraHeaders = headersByPage.get(this.page) ?? {};

@@ -27,5 +27,12 @@ export default defineConfig({
         },
       },
     },
+    {
+      name: 'firefox',
+      testMatch: /search\/ads-compat-mode\.spec\.ts$/,
+      use: {
+        ...devices['Desktop Firefox'],
+      },
+    },
   ],
 });
