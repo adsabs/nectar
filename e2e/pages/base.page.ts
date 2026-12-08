@@ -59,4 +59,8 @@ export abstract class BasePage {
   async getCookies() {
     return this.context.cookies();
   }
+
+  async storageState() {
+    return this.context.storageState();
+  }
 }

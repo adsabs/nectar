@@ -54,6 +54,7 @@ import { XMarkIcon } from '@heroicons/react/20/solid';
 import { CustomInfoMessage } from '@/components/Feedbacks';
 import { CheckCircleIcon } from '@chakra-ui/icons';
 import { SimpleLink } from '@/components/SimpleLink';
+import { HOME_SUPPRESS_URL } from '@/lib/landing-form-key';
 import { getDefaultSortForQuery, makeSearchParams, normalizeSolrSort, parseQueryFromUrl } from '@/utils/common/search';
 import {
   ADS_COMPAT_URL_PARAM,
@@ -652,7 +653,7 @@ const NoResultsMsg = () => (
         <ListItem>
           <Flex direction="row" alignItems="center">
             <ListIcon as={CheckCircleIcon} color="green.500" />
-            <SimpleLink href="/">Check out some examples</SimpleLink>
+            <SimpleLink href={HOME_SUPPRESS_URL}>Check out some examples</SimpleLink>
           </Flex>
         </ListItem>
         <ListItem>

@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/rules-of-hooks -- Playwright fixture `use` is not React */
 import { test as base, expect } from '@playwright/test';
+import { ClassicFormPage } from '../pages/classic-form.page';
 import { HomePage } from '../pages/home.page';
 import { LoginPage } from '../pages/login.page';
 import { SearchPage } from '../pages/search.page';
@@ -12,6 +13,7 @@ import { LocalSettings } from '../../src/types';
 
 export type NectarTestContext = {
   nectarUrl: string;
+  classicFormPage: ClassicFormPage;
   homePage: HomePage;
   loginPage: LoginPage;
   searchPage: SearchPage;
@@ -39,6 +41,10 @@ const STUB_URL = process.env.STUB_URL || 'http://127.0.0.1:18080';
 export const test = base.extend<NectarTestContext & NectarTestOptions>({
   nectarUrl: async ({}, use) => {
     await use(process.env.NECTAR_URL || process.env.BASE_URL || 'http://127.0.0.1:8000');
+  },
+
+  classicFormPage: async ({ page, context, nectarUrl }, use) => {
+    await use(new ClassicFormPage(page, context, nectarUrl));
   },
 
   homePage: async ({ page, context, nectarUrl }, use) => {
