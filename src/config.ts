@@ -25,9 +25,12 @@ export const APP_DEFAULTS = {
   EMPTY_QUERY: '*:*',
   API_TIMEOUT: parseInt(process.env.NEXT_PUBLIC_SEARCH_API_TIMEOUT_MS ?? '30000', 10),
   SSR_API_TIMEOUT: parseInt(process.env.NEXT_PUBLIC_SEARCH_SSR_API_TIMEOUT_MS ?? '30000', 10),
+  SLOW_SEARCH_THRESHOLD: parseInt(process.env.NEXT_PUBLIC_SLOW_SEARCH_THRESHOLD_MS ?? '15000', 10),
   PREFERRED_SEARCH_SORT: 'score',
   PREFERRED_LIB_SORT: 'time',
 } as const;
+
+export const VIRTUALIZE_ABOVE_ROWS = 100;
 
 export const GOOGLE_RECAPTCHA_KEY = '6Lex_aQUAAAAAMwJFbdGFeigshN7mRQdbXoGQ7-N';
 
