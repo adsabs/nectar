@@ -3,7 +3,7 @@ import { ChakraProvider, cookieStorageManagerSSR } from '@chakra-ui/react';
 import { StoreProvider, useCreateStore, useStore } from './store';
 import { Hydrate, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { FC, useEffect, useRef } from 'react';
+import { FC, PropsWithChildren, useEffect, useRef } from 'react';
 import { useCreateQueryClient } from './lib/useCreateQueryClient';
 import { logger } from './logger';
 import { theme } from './theme';
@@ -26,7 +26,7 @@ import { useOrcidExpiryWatcher } from '@/lib/orcid/useOrcid';
 import { authTagForSession, SENTRY_AUTH_TAG_NAME } from '@/lib/sentryAuthTag';
 import { isAuthenticated } from '@/auth-utils';
 
-export const Providers: FC<{ pageProps: AppPageProps }> = ({ children, pageProps }) => {
+export const Providers: FC<PropsWithChildren<{ pageProps: AppPageProps }>> = ({ children, pageProps }) => {
   const createStore = useCreateStore(pageProps.dehydratedAppState ?? {});
   const colorModeManager = cookieStorageManagerSSR(pageProps.cookies ?? '');
 
@@ -60,7 +60,7 @@ export const Providers: FC<{ pageProps: AppPageProps }> = ({ children, pageProps
   );
 };
 
-const QCProvider: FC = ({ children }) => {
+const QCProvider: FC<PropsWithChildren> = ({ children }) => {
   const queryClient = useCreateQueryClient();
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };

@@ -1,6 +1,6 @@
 import { Container, Box, Stack, Heading, Text } from '@chakra-ui/react';
 import Head from 'next/head';
-import { FC, ReactNode, useEffect, useRef } from 'react';
+import { FC, PropsWithChildren, ReactNode, useEffect, useRef } from 'react';
 import { BRAND_NAME_FULL } from '@/config';
 
 interface IFeedbackLayoutProps {
@@ -8,7 +8,7 @@ interface IFeedbackLayoutProps {
   alert?: ReactNode;
 }
 
-export const FeedbackLayout: FC<IFeedbackLayoutProps> = ({ children, title, alert }) => {
+export const FeedbackLayout: FC<PropsWithChildren<IFeedbackLayoutProps>> = ({ children, title, alert }) => {
   const alertRef = useRef<HTMLDivElement>();
 
   // scroll to alert does not work

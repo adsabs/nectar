@@ -26,7 +26,17 @@ import { APP_DEFAULTS } from '@/config';
 import { NumPerPageType, SafeSearchUrlParams } from '@/types';
 import { useRouter } from 'next/router';
 import { clamp, curryN } from 'ramda';
-import { Dispatch, FC, KeyboardEventHandler, ReactElement, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  Dispatch,
+  FC,
+  KeyboardEventHandler,
+  PropsWithChildren,
+  ReactElement,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { MenuPlacement } from 'react-select';
 import { calculatePagination, PaginationAction, PaginationResult } from './usePagination';
 import { Select, SelectOption } from '@/components/Select';
@@ -242,7 +252,9 @@ export const Pagination = (props: PaginationProps): ReactElement => {
   );
 };
 
-const PaginationButton: FC<{ page: number; noLinks: boolean; onlyUpdatePageParam: boolean }> = (props) => {
+const PaginationButton: FC<PropsWithChildren<{ page: number; noLinks: boolean; onlyUpdatePageParam: boolean }>> = (
+  props,
+) => {
   const { children, page, noLinks, onlyUpdatePageParam } = props;
   const router = useRouter();
   const getLinkParams = useCallback(
