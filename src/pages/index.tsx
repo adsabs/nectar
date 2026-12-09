@@ -163,7 +163,7 @@ const HomePage: NextPage = () => {
   );
 
   const handleQueryExampleSelect = useCallback(
-    (textToAppend) => {
+    (textToAppend: string) => {
       setQueryAddition(textToAppend);
 
       // Allow the user to continuously append if they'd like

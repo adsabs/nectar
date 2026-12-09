@@ -91,9 +91,8 @@ export const UATDropdown = ({ keyword }: { keyword: string }) => {
         <Box
           variant="unstyled"
           {...getToggleButtonProps({
-            ref: (el: HTMLInputElement) => {
+            ref: (el: HTMLButtonElement) => {
               dropdownReferenceRef(el);
-              return el;
             },
           })}
           ml={1}
@@ -119,9 +118,8 @@ export const UATDropdown = ({ keyword }: { keyword: string }) => {
         overflowY="scroll"
         display={isOpen ? 'block' : 'none'}
         {...getMenuProps({
-          ref: (el: HTMLUListElement) => {
+          ref: (el: HTMLElement) => {
             dropdownPopperRef(el);
-            return el;
           },
         })}
       >

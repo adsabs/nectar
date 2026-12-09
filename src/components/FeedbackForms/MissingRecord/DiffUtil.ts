@@ -53,7 +53,7 @@ export const getDiffSections = (leftValues: FormValues, rightValues: FormValues)
 
     try {
       if (isArray) {
-        changes = diffArrays<string, string>(value as string[], right[key as ProcessedFormKey] as string[]);
+        changes = diffArrays<string>(value as string[], right[key as ProcessedFormKey] as string[]);
       } else if (typeof value === 'string') {
         changes = diffWords(value, right[key as ProcessedFormKey] as string);
       }
@@ -92,7 +92,7 @@ export const getDiffString = (leftValues: FormValues, rightValues: FormValues) =
 
     try {
       if (isArray) {
-        changes = diffArrays<string, string>(value as string[], right[key as ProcessedFormKey] as string[]);
+        changes = diffArrays<string>(value as string[], right[key as ProcessedFormKey] as string[]);
       } else if (typeof value === 'string') {
         changes = diffWords(value, right[key as ProcessedFormKey] as string);
       }

@@ -1,11 +1,11 @@
-import { SideNavigationMenu, TopNavigationMenu } from '@/components/NavigationMenu';
+import { CatMenuItems, SideNavigationMenu, TopNavigationMenu } from '@/components/NavigationMenu';
 import { useRouter } from 'next/router';
 
 const settingsPath = '/user/settings';
 
 const useGetMenuItems = () => {
   const router = useRouter();
-  const menuItems = {
+  const menuItems: CatMenuItems = {
     SETTINGS: [
       {
         id: 'application',
