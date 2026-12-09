@@ -41,12 +41,12 @@ export const appModeSlice: StoreSlice<IAppModeState & IAppModeAction> = (set, ge
   urlModePendingParam: null,
   forcedAstroFromMode: null,
   setMode: (mode) => {
-    const update: Partial<IAppModeState> = { mode };
+    const update: Pick<IAppModeState, 'mode'> & Partial<Pick<IAppModeState, 'searchMode'>> = { mode };
     if (mode !== AppMode.ASTROPHYSICS && get().searchMode === SearchMode.ADS_COMPAT) {
       update.searchMode = SearchMode.ALL_RELEVANT;
       writePrefsCookie({ searchMode: undefined });
     }
-    set(update, false, 'mode/setMode');
+    set<'mode', 'mode' | 'searchMode'>(update, false, 'mode/setMode');
     get().resetSearchFacets();
     writePrefsCookie({ mode });
   },
