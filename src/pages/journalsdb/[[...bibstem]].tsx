@@ -236,7 +236,7 @@ const JournalSearch = () => {
   );
 };
 
-const JournalSummary = ({ bibstem }: { bibstem: string }) => {
+const JournalSummary = ({ bibstem }: { bibstem: string; onClose?: () => void }) => {
   const { data, isFetching } = useGetJournalSummary({ bibstem });
 
   const summary = useMemo(() => {

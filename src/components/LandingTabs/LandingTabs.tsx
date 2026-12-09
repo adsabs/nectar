@@ -96,7 +96,7 @@ const TitleLogo = () => {
         {ByADSModes.includes(mode) ? (
           <>
             <Text color="chakra-body-text">by ADS</Text>
-            <Image src="/images/ads-logo.svg" alt="ads logo" width={40} height={40} ml={3} />
+            <Image src="/images/ads-logo.svg" alt="ads logo" width={40} height={40} />
           </>
         ) : null}
       </Show>

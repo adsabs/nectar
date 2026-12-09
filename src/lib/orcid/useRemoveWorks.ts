@@ -106,7 +106,7 @@ export const useRemoveWorks = (
 const getPutcodesFromProfile = (ids: string[], profile: IOrcidProfile) => {
   return pipe<[string[]], string[], string[]>(
     filter<string>((id) => Object.hasOwn(profile, id)),
-    map((id) => path([id, 'putcode'], profile)),
+    map((id) => path<string>([id, 'putcode'], profile)),
   )(ids);
 };
 
