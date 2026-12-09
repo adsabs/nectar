@@ -2,8 +2,9 @@ import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useUATSearch } from '../useUATSearch';
 import { SearchInputAction } from '../../searchInputReducer';
+import type { TypeaheadOption } from '@/components/SearchBar/types';
 
-const baseOptions = [
+const baseOptions: TypeaheadOption[] = [
   { value: '"Main sequence"', label: 'Main sequence', desc: '', id: 1, match: [] },
   { value: '"Main sequence stars"', label: 'Main sequence stars', desc: '', id: 2, match: [] },
 ];
@@ -21,7 +22,7 @@ vi.mock('use-debounce', () => ({
 }));
 
 describe('useUATSearch', () => {
-  const mockDispatch = vi.fn() as unknown as React.Dispatch<SearchInputAction>;
+  const mockDispatch = vi.fn<(action: SearchInputAction) => void>();
 
   beforeEach(() => {
     vi.clearAllMocks();

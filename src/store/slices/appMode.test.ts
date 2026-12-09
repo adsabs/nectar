@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { AppMode } from '@/types';
+import type { SciXPrefs } from '@/utils/common/prefs-cookie';
 import { SearchMode } from '@/utils/common/searchMode';
 import { createStore } from '@/store/store';
 
@@ -38,7 +39,7 @@ describe('appMode slice', () => {
       expect(document.cookie).toContain('scix_prefs');
       const match = document.cookie.match(/scix_prefs=([^;]+)/);
       expect(match).not.toBeNull();
-      const prefs = JSON.parse(decodeURIComponent(match![1]));
+      const prefs = JSON.parse(decodeURIComponent(match![1])) as SciXPrefs;
       expect(prefs.mode).toBe('HELIOPHYSICS');
     });
 
@@ -46,7 +47,7 @@ describe('appMode slice', () => {
       store.getState().setMode(AppMode.HELIOPHYSICS);
       const match = document.cookie.match(/scix_prefs=([^;]+)/);
       expect(match).not.toBeNull();
-      const prefs = JSON.parse(decodeURIComponent(match![1]));
+      const prefs = JSON.parse(decodeURIComponent(match![1])) as SciXPrefs;
       expect(prefs.searchMode).toBeUndefined();
     });
   });
@@ -66,7 +67,7 @@ describe('appMode slice', () => {
       store.getState().setSearchMode(SearchMode.ADS_COMPAT);
       const match = document.cookie.match(/scix_prefs=([^;]+)/);
       expect(match).not.toBeNull();
-      const prefs = JSON.parse(decodeURIComponent(match![1]));
+      const prefs = JSON.parse(decodeURIComponent(match![1])) as SciXPrefs;
       expect(prefs.searchMode).toBe('ADS_COMPAT');
     });
 
@@ -74,7 +75,7 @@ describe('appMode slice', () => {
       store.getState().setSearchMode(SearchMode.ALL_RELEVANT);
       const match = document.cookie.match(/scix_prefs=([^;]+)/);
       expect(match).not.toBeNull();
-      const prefs = JSON.parse(decodeURIComponent(match![1]));
+      const prefs = JSON.parse(decodeURIComponent(match![1])) as SciXPrefs;
       expect(prefs.searchMode).toBeUndefined();
     });
   });
