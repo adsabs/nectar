@@ -70,16 +70,14 @@ const Login: NextPage = () => {
             // security: only allow relative paths (starts with / but not //)
             if (decodedNext.startsWith('/') && !decodedNext.startsWith('//')) {
               await router.push(stripNotifyParam(decodedNext));
-              return undefined;
+              return data;
             }
           } catch {
             // invalid URL encoding, fall through to reload
           }
         }
         reload();
-
-        // the returned data is not being used
-        return undefined;
+        return data;
       });
     },
     {
