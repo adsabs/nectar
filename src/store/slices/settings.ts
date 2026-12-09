@@ -196,7 +196,11 @@ export const settingsSlice: StoreSlice<ISettingsState & ISettingsAction> = (set,
   setUserSettings: (user) =>
     set((state) => ({ settings: { ...state.settings, user } }), false, 'settings/setUserSettings'),
   resetUserSettings: () =>
-    set((state) => ({ settings: { ...state.settings, user: null } }), false, 'settings/resetUser'),
+    set(
+      (state): { settings: ISettingsState['settings'] } => ({ settings: { ...state.settings, user: null } }),
+      false,
+      'settings/resetUser',
+    ),
 });
 
 const getIgnoredSearchFacets = (mode: AppMode): SearchFacetID[] => {

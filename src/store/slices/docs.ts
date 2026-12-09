@@ -109,7 +109,9 @@ export const docsSlice: StoreSlice<IDocsState & IDocsAction> = (set, get) => ({
   // fully clear the selected list
   clearSelected: () =>
     set(
-      (state) => ({ docs: { ...state.docs, selected: [], isAllSelected: false, isSomeSelected: false } }),
+      (state): { docs: IDocsState['docs'] } => ({
+        docs: { ...state.docs, selected: [], isAllSelected: false, isSomeSelected: false },
+      }),
       false,
       'docs/clearSelected',
     ),

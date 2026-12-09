@@ -45,7 +45,7 @@ export const orcidSlice: StoreSlice<IORCIDState & IORCIDAction> = (set) => ({
         orcid: { ...state.orcid, user, isAuthenticated: true, active: true, lastActivityAt: Date.now() },
       }));
     }
-    return set((state) => ({
+    return set((state): { orcid: IORCIDState['orcid'] } => ({
       orcid: { ...state.orcid, isAuthenticated: false, user: null, active: false, lastActivityAt: null },
     }));
   },
