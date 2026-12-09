@@ -90,28 +90,16 @@ export interface ISearchStats {
   sumOfSquares: number;
 }
 
+export type SubFacet = { numBuckets?: number; buckets: IBucket[] };
+
 export type JSONFacetCounts = {
   count?: number;
-} & Record<
-  string,
-  {
-    numBuckets?: number;
-    buckets: IBucket[];
-  }
->;
+} & Record<string, SubFacet>;
 
 export type IBucket = {
   val: number | string;
   count: number;
-} & Partial<
-  Record<
-    string,
-    {
-      numBuckets?: number;
-      buckets: IBucket[];
-    }
-  >
->;
+} & Partial<Record<string, number | string | SubFacet>>;
 
 export type FacetField =
   | 'author_facet'

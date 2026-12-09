@@ -41,7 +41,7 @@ export const HIndexGraphPane = ({ buckets, sum, type, onApplyCondition }: IHInde
 
   const transformedGraph: ILineGraph = useMemo(() => {
     if (baseGraph) {
-      const data = baseGraph.data[0].data.filter((d) => {
+      const data = (baseGraph.data[0].data as { x: number; y: number }[]).filter((d) => {
         if (yaxis === 'log') {
           return d.x <= limits.limit && d.y > 0;
         } else {
