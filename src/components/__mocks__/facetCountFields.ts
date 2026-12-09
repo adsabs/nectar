@@ -22,6 +22,8 @@ export const facetFoundFieldsData: IFacetCountsFields = {
     planetary_feature_facet_hier_3level: [],
     uat: [],
     uat_facet_hier: [],
+    pub: [],
+    pub_abbrev: [],
   },
   facet_ranges: {},
   facet_intervals: {},

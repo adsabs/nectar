@@ -1,5 +1,3 @@
-import type { IResourceUrl } from '@/lib/useGetResourceLinks';
-
 import { ArrayChange, Change } from 'diff';
 import type { Database } from '@/api/search/types';
 

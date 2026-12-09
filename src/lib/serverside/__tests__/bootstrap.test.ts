@@ -1,4 +1,5 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { bootstrap } from '../bootstrap';
 import { getIronSession } from 'iron-session/edge';
 
@@ -21,7 +22,7 @@ vi.mock('@/config', async (importOriginal) => {
 const getIronSessionMock = getIronSession as unknown as ReturnType<typeof vi.fn>;
 
 describe('bootstrap', () => {
-  let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, 'fetch'>>;
+  let fetchSpy: MockInstance<typeof globalThis.fetch>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -55,7 +56,7 @@ describe('bootstrap', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     const [, init] = fetchSpy.mock.calls[0];
-    const headers: Headers = init.headers;
+    const headers = new Headers(init.headers);
     expect(headers.get('X-Amzn-Trace-Id')).toBe('Root=1-abc');
     expect(headers.get('X-Forwarded-For')).toBe('10.0.0.1');
   });
@@ -75,7 +76,7 @@ describe('bootstrap', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     const [, init] = fetchSpy.mock.calls[0];
-    const headers: Headers = init.headers;
+    const headers = new Headers(init.headers);
     expect(headers.get('Cookie')).toBe('ads_session=abc');
     expect(headers.get('X-Amzn-Trace-Id')).toBeNull();
     expect(headers.get('X-Forwarded-For')).toBeNull();

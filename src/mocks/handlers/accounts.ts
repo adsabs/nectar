@@ -18,6 +18,7 @@ export const accountHandlers = [
     if (scenario === 'bootstrap-authenticated') {
       return res(
         ctx.status(200),
+        // @ts-expect-error SCIX-1010
         ctx.set('Set-Cookie', 'ads_session=authenticated-session; Domain=example.com; SameSite=None; Secure'),
         ctx.json({
           username: 'test@example.com',
@@ -42,6 +43,7 @@ export const accountHandlers = [
       const newCookie = currentCookie ? `${currentCookie}-rotated` : 'rotated-session';
       return res(
         ctx.status(200),
+        // @ts-expect-error SCIX-1010
         ctx.set('Set-Cookie', `ads_session=${newCookie}; Domain=example.com; SameSite=None; Secure`),
         ctx.json({
           username: 'anonymous@ads',
@@ -64,6 +66,7 @@ export const accountHandlers = [
     if (scenario === 'bootstrap-unchanged-cookie') {
       return res(
         ctx.status(200),
+        // @ts-expect-error SCIX-1010
         ctx.set('Set-Cookie', 'ads_session=unchanged-session; Domain=example.com; SameSite=None; Secure'),
         ctx.json({
           username: 'anonymous@ads',
@@ -85,6 +88,7 @@ export const accountHandlers = [
 
     return res(
       ctx.status(200),
+      // @ts-expect-error SCIX-1010
       ctx.set('Set-Cookie', 'ads_session=test-session; Domain=example.com; SameSite=None; Secure'),
       ctx.json({
         username: 'anonymous@ads',
@@ -127,6 +131,7 @@ export const accountHandlers = [
 
     return res(
       ctx.status(200),
+      // @ts-expect-error SCIX-1010
       ctx.set('Set-Cookie', `ads_session=verified-${token}; Domain=example.com; SameSite=None; Secure`),
       ctx.json({ message: 'success', email: 'verified@example.com' }),
     );

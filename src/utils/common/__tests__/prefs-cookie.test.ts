@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { readPrefsCookie, writePrefsCookie } from '../prefs-cookie';
+import type { SciXPrefs } from '../prefs-cookie';
 
 describe('readPrefsCookie', () => {
   test('returns empty object when cookie source is empty', () => {
@@ -48,7 +49,7 @@ describe('writePrefsCookie', () => {
     expect(written).toHaveLength(1);
     const [pair] = written[0].split(';');
     const [, value] = pair.split('=');
-    const parsed = JSON.parse(decodeURIComponent(value));
+    const parsed = JSON.parse(decodeURIComponent(value)) as SciXPrefs;
     expect(parsed.searchMode).toBe('ADS_COMPAT');
   });
 
@@ -63,7 +64,7 @@ describe('writePrefsCookie', () => {
     writePrefsCookie({ searchMode: 'ADS_COMPAT', mode: undefined });
     const [pair] = written[0].split(';');
     const [, value] = pair.split('=');
-    const parsed = JSON.parse(decodeURIComponent(value));
+    const parsed = JSON.parse(decodeURIComponent(value)) as SciXPrefs;
     expect(parsed).not.toHaveProperty('mode');
   });
 
@@ -82,7 +83,7 @@ describe('writePrefsCookie', () => {
     expect(written).toHaveLength(2);
     const [pair] = written[1].split(';');
     const [, value] = pair.split('=');
-    const parsed = JSON.parse(decodeURIComponent(value));
+    const parsed = JSON.parse(decodeURIComponent(value)) as SciXPrefs;
     expect(parsed.searchMode).toBe('ADS_COMPAT');
     expect(parsed.mode).toBe('ASTROPHYSICS');
   });

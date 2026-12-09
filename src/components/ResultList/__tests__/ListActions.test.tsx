@@ -1,6 +1,7 @@
 import { render } from '@/test-utils';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ListActions } from '../ListActions';
+import type { IListActionsProps } from '../ListActions';
 
 const mocks = vi.hoisted(() => ({
   useRouter: vi.fn(() => ({
@@ -19,9 +20,10 @@ vi.mock('next/router', () => ({ useRouter: mocks.useRouter }));
 vi.mock('@/lib/useSession', () => ({ useSession: mocks.useSession }));
 
 describe('ListActions notification bell button', () => {
-  const defaultProps = {
+  const defaultProps: IListActionsProps = {
     onSortChange: vi.fn(),
     onOpenAddToLibrary: vi.fn(),
+    onOpenRemoveFromLibrary: vi.fn(),
     isLoading: false,
   };
 
@@ -61,9 +63,10 @@ describe('ListActions notification bell button', () => {
 });
 
 describe('ListActions abstracts toggle', () => {
-  const defaultProps = {
+  const defaultProps: IListActionsProps = {
     onSortChange: vi.fn(),
     onOpenAddToLibrary: vi.fn(),
+    onOpenRemoveFromLibrary: vi.fn(),
     isLoading: false,
   };
 

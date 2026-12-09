@@ -20,7 +20,7 @@ export const usePaperNetworkGraph = (
     (data: IADSApiPaperNetworkSummaryGraphNode & { children: IADSApiPaperNetworkSummaryGraphNode[] }) => {
       // data to node in tree structure
       const root = d3
-        .hierarchy(data)
+        .hierarchy<IADSApiPaperNetworkSummaryGraphNode>(data)
         .sum((d) => (d[keyToUseAsValue] ? d[keyToUseAsValue] : 0))
         .sort((a, b) => a.data.node_name - b.data.node_name);
       const p = d3.partition<IADSApiPaperNetworkSummaryGraphNode>().size([2 * Math.PI, +root.height + 1])(root); // add x (angle), y (distance) to tree structure

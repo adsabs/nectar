@@ -1,7 +1,7 @@
 import { Flex, Heading } from '@chakra-ui/react';
 
 import Head from 'next/head';
-import { FC } from 'react';
+import { FC, PropsWithChildren } from 'react';
 import { UrlObject } from 'url';
 import { BRAND_NAME_FULL } from '@/config';
 import { useRouter } from 'next/router';
@@ -22,7 +22,7 @@ const sectionTitle: Readonly<Record<VizSection, string>> = {
   results_graph: 'Results Graph',
 } as const;
 
-export const VizPageLayout: FC<IVizPageLayoutProps> = ({ children, vizPage, from }) => {
+export const VizPageLayout: FC<PropsWithChildren<IVizPageLayoutProps>> = ({ children, vizPage, from }) => {
   const router = useRouter();
   const title = router.query?.q
     ? `${Array.isArray(router.query.q) ? router.query.q[0] : router.query.q} - ${BRAND_NAME_FULL} ${

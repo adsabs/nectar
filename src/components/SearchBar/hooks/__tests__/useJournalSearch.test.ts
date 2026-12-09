@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { getJournalSearchTerm, getJournalFieldType, useJournalSearch } from '@/components/SearchBar/hooks/useJournalSearch';
+import {
+  getJournalSearchTerm,
+  getJournalFieldType,
+  useJournalSearch,
+} from '@/components/SearchBar/hooks/useJournalSearch';
 import { SearchInputAction } from '@/components/SearchBar/searchInputReducer';
+import type { TypeaheadOption } from '@/components/SearchBar/types';
 
 const mockUseJournalSearchOptions = vi.fn();
 
@@ -180,8 +185,8 @@ describe('Journal Search Term Extraction', () => {
 });
 
 describe('useJournalSearch hook', () => {
-  const mockDispatch = vi.fn() as unknown as React.Dispatch<SearchInputAction>;
-  const baseOptions = [
+  const mockDispatch = vi.fn<(action: SearchInputAction) => void>();
+  const baseOptions: TypeaheadOption[] = [
     { value: '"Astrophysical Journal"', label: 'Astrophysical Journal', desc: 'Bibstem: ApJ', id: 1, match: [] },
   ];
 
