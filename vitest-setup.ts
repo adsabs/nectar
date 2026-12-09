@@ -10,7 +10,7 @@ import { TextDecoder, TextEncoder } from 'util';
 import replaceAllInserter from 'string.prototype.replaceall';
 import { SetupServerApi } from 'msw/node';
 
-global.TextEncoder = TextEncoder;
+global.TextEncoder = TextEncoder as typeof global.TextEncoder;
 global.TextDecoder = TextDecoder;
 
 // RTL's async act only advances fake timers when it detects a global `jest`
