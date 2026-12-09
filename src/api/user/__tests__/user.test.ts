@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { AxiosError } from 'axios';
+import { AxiosError, AxiosHeaders } from 'axios';
 
 import api from '@/api/api';
 import { fetchUserSettings, userKeys } from '@/api/user/user';
@@ -12,13 +12,14 @@ describe('fetchUserSettings', () => {
   });
 
   test('returns default user settings on authorization errors', async () => {
-    const error = new AxiosError('Forbidden', AxiosError.ERR_BAD_RESPONSE, {}, undefined, {
+    const error = new AxiosError('Forbidden', AxiosError.ERR_BAD_RESPONSE, { headers: new AxiosHeaders() }, undefined, {
       status: 403,
       statusText: 'Forbidden',
       headers: {},
       config: {
         method: 'GET',
         url: '/api/user/data',
+        headers: new AxiosHeaders(),
       },
       data: {},
     });
@@ -39,16 +40,23 @@ describe('fetchUserSettings', () => {
   });
 
   test('rethrows non-authorization errors', async () => {
-    const error = new AxiosError('Internal Server Error', AxiosError.ERR_BAD_RESPONSE, {}, undefined, {
-      status: 500,
-      statusText: 'Internal Server Error',
-      headers: {},
-      config: {
-        method: 'GET',
-        url: '/api/user/data',
+    const error = new AxiosError(
+      'Internal Server Error',
+      AxiosError.ERR_BAD_RESPONSE,
+      { headers: new AxiosHeaders() },
+      undefined,
+      {
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: {
+          method: 'GET',
+          url: '/api/user/data',
+          headers: new AxiosHeaders(),
+        },
+        data: {},
       },
-      data: {},
-    });
+    );
 
     vi.spyOn(api, 'request').mockRejectedValue(error);
 

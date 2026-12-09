@@ -13,6 +13,7 @@ import {
   type TimeSeriesType,
 } from '@/api/metrics/types';
 import type { IFacetCountsFields, IDocsEntity, IBucket } from '@/api/search/types';
+import type { ICitationTableInput, IIndicesTableInput } from '@/components/Visualizations/types';
 import {
   getAuthorNetworkErrorCSV,
   getCitationTableData,
@@ -246,7 +247,7 @@ describe('plotTimeSeriesGraph', () => {
 
 describe('table transformers', () => {
   test('getCitationTableData rounds decimal values to one place and preserves zeroes', () => {
-    const input = {
+    const input: ICitationTableInput = {
       total: {
         [CitationsStatsKey.NCP]: 12.34,
         [CitationsStatsKey.TNC]: 20.04,
@@ -353,7 +354,7 @@ describe('table transformers', () => {
         [BasicStatsKey.TNR]: 0,
       },
     };
-    const indicesInput = {
+    const indicesInput: IIndicesTableInput = {
       total: {
         [TimeSeriesKey.H]: 1.04,
         [TimeSeriesKey.M]: 2,
