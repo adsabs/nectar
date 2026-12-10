@@ -3,7 +3,7 @@ import { rest } from 'msw';
 import { beforeEach, describe, expect, test, TestContext, vi } from 'vitest';
 import { render } from '@/test-utils';
 import type { ILoginResponse } from '@/pages/api/auth/login';
-import Login from '../login';
+import Login from '@/pages/user/account/login';
 
 const mockPush = vi.fn<(url: string) => Promise<boolean>>();
 const mockReload = vi.fn<() => void>();
