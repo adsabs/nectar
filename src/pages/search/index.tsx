@@ -448,7 +448,7 @@ const SearchPage: NextPage = () => {
                     <ItemsSkeleton count={storeNumPerPage} />
                   </>
                 ) : null}
-                <PartialResultsWarning isPartialResults={data?.responseHeader?.partialResults} />
+                <PartialResultsWarning isPartialResults={!noResults && data?.responseHeader?.partialResults} />
 
                 {data && (
                   <>
