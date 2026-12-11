@@ -11,6 +11,7 @@ import { SafeAbstract } from '@/components/SafeAbstract';
 
 import { IAllAuthorsModalProps } from '@/components/AllAuthorsModal';
 import { useGetAuthors } from '@/components/AllAuthorsModal/useGetAuthors';
+import { useAuthorSearchParams } from '@/components/AllAuthorsModal/useAuthorSearchParams';
 import { OrcidActiveIcon } from '@/components/icons/Orcid';
 import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { feedbackItems, getAbstractSteps } from '@/components/NavBar';
@@ -23,7 +24,6 @@ import { useTrackAbstractView } from '@/lib/useTrackAbstractView';
 import { useScreenSize } from '@/lib/useScreenSize';
 import { LocalSettings } from '@/types';
 import { createAbsGetServerSideProps } from '@/lib/serverside/absCanonicalization';
-import { IADSApiSearchParams } from '@/api/search/types';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 import { useStore } from '@/store/store';
@@ -38,10 +38,6 @@ const AllAuthorsModal = dynamic<IAllAuthorsModalProps>(
 
 const MAX = APP_DEFAULTS.DETAILS_MAX_AUTHORS;
 
-const createQuery = (type: 'author' | 'orcid', value: string): IADSApiSearchParams => {
-  return { q: `${type}:"${value}"`, sort: type === 'author' ? ['score desc'] : ['date desc'] };
-};
-
 const safeDecode = (value?: string) => {
   if (!value) {
     return '';
@@ -55,6 +51,7 @@ const safeDecode = (value?: string) => {
 
 const AbstractPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, isAuthenticated }) => {
   const router = useRouter();
+  const createQuery = useAuthorSearchParams();
   const { doc, state } = useAbsRecordState({ ssr, queryId, initialDoc });
   useTrackAbstractView(doc);
 
