@@ -21,6 +21,7 @@ export enum LocalSettings {
   LAST_DISMISSED_SYS_MSG = 'last-sys-msg',
   CAROUSEL = 'carousels',
   LAST_LANDING_FORM = 'last-landing-form',
+  PREFERRED_RESULTS_VIEW = 'preferred-results-view',
 }
 
 export enum AppErrorCode {
