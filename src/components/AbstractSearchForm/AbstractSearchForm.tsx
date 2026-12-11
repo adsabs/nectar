@@ -1,20 +1,20 @@
 import { useStore } from '@/store';
 import { SearchBar } from '../SearchBar';
 import { ChangeEventHandler, useCallback } from 'react';
-import { makeSearchParams } from '@/utils/common/search';
+import { makeSearchParams, resolveNewSearchSort } from '@/utils/common/search';
 import { useSettings } from '@/lib/useSettings';
+import { useSession } from '@/lib/useSession';
 import { IADSApiSearchParams } from '@/api/search/types';
 import router from 'next/router';
 import { applyFiltersToQuery } from '../SearchFacet/helpers';
 import { DatabaseEnum, IADSApiUserDataResponse } from '@/api/user/types';
-import { SolrSort } from '@/api/models';
 import { buildSearchOutgoing } from '@/utils/common/searchMode';
 import { useSearchMode } from '@/lib/useSearchMode';
 
 export const AbstractSearchForm = () => {
   const { settings } = useSettings();
   const submitQuery = useStore((state) => state.submitQuery);
-  const sort = [`${settings.preferredSearchSort} desc` as SolrSort];
+  const { isAuthenticated } = useSession();
   const query = useStore((state) => state.query.q);
   const [searchMode] = useSearchMode();
 
@@ -54,6 +54,12 @@ export const AbstractSearchForm = () => {
 
       if (query && query.trim().length > 0) {
         submitQuery();
+        const sort = resolveNewSearchSort({
+          q: query,
+          origin: 'query',
+          isAuthenticated,
+          preferredSortField: settings.preferredSearchSort,
+        });
         const defaultedQuery = applyDefaultFilters({ q: query, sort, p: 1 }) as IADSApiSearchParams;
         const outgoing = buildSearchOutgoing(defaultedQuery, searchMode);
         void router.push({
@@ -62,7 +68,7 @@ export const AbstractSearchForm = () => {
         });
       }
     },
-    [applyDefaultFilters, searchMode, sort, submitQuery],
+    [applyDefaultFilters, isAuthenticated, searchMode, settings.preferredSearchSort, submitQuery],
   );
 
   return (

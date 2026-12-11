@@ -24,14 +24,14 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { ChangeEventHandler, useCallback, useEffect, useState } from 'react';
 import { useSettings } from '@/lib/useSettings';
+import { useSession } from '@/lib/useSession';
 
 import { NotificationId } from '@/store/slices';
 import { SearchBar } from '@/components/SearchBar';
 import { SearchModifierBar } from '@/components/SearchModifierBar';
 import { SimpleLink } from '@/components/SimpleLink';
-import { getDefaultSortForQuery, makeSearchParams, normalizeSolrSort } from '@/utils/common/search';
+import { makeSearchParams, resolveNewSearchSort } from '@/utils/common/search';
 import { buildSearchOutgoing } from '@/utils/common/searchMode';
-import { SolrSort } from '@/api/models';
 import { SearchExamples } from '@/components/SearchExamples/SearchExamples';
 import { Pager } from '@/components/Pager/Pager';
 import {
@@ -55,7 +55,13 @@ const HomePage: NextPage = () => {
   const { settings } = useSettings();
   const [queryAddition, setQueryAddition] = useState('');
   const [query, setQuery] = useState<string>('');
-  const sort = [`${settings.preferredSearchSort} desc` as SolrSort];
+  const { isAuthenticated } = useSession();
+  const preferredSort = resolveNewSearchSort({
+    q: '',
+    origin: 'query',
+    isAuthenticated,
+    preferredSortField: settings.preferredSearchSort,
+  });
   const submitQuery = useStore((state) => state.submitQuery);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -146,7 +152,12 @@ const HomePage: NextPage = () => {
       if (query && query.trim().length > 0) {
         setIsLoading(true);
         submitQuery();
-        const querySortOverride = getDefaultSortForQuery(query, sort);
+        const querySortOverride = resolveNewSearchSort({
+          q: query,
+          origin: 'query',
+          isAuthenticated,
+          preferredSortField: settings.preferredSearchSort,
+        });
         const defaultedQuery = applyDefaultFilters({ q: query, sort: querySortOverride, p: 1 }) as IADSApiSearchParams;
         const outgoing = buildSearchOutgoing(defaultedQuery, searchMode);
         void router
@@ -159,7 +170,7 @@ const HomePage: NextPage = () => {
           });
       }
     },
-    [applyDefaultFilters, router, searchMode, setIsLoading, sort, submitQuery],
+    [applyDefaultFilters, isAuthenticated, router, searchMode, setIsLoading, settings.preferredSearchSort, submitQuery],
   );
 
   const handleQueryExampleSelect = useCallback(
@@ -200,7 +211,7 @@ const HomePage: NextPage = () => {
             </Box>
           )}
         </Flex>
-        <input type="hidden" name="sort" value={normalizeSolrSort(sort)} />
+        <input type="hidden" name="sort" value={preferredSort} />
         <input type="hidden" name="p" value="1" />
       </form>
       <Stats />
