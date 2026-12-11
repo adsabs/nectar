@@ -1,14 +1,12 @@
 import { useCallback } from 'react';
 import { APP_DEFAULTS } from '@/config';
 import { IADSApiSearchParams } from '@/api/search/types';
-import { useSession } from '@/lib/useSession';
 import { useSettings } from '@/lib/useSettings';
 import { resolveNewSearchSort } from '@/utils/common/search';
 
 export type AuthorSearchType = 'author' | 'orcid';
 
-export const useAuthorSearchParams = () => {
-  const { isAuthenticated } = useSession();
+export const useAuthorSearchParams = ({ isAuthenticated }: { isAuthenticated: boolean }) => {
   const { settings } = useSettings({ suspense: false });
   const preferredSortField = settings?.preferredSearchSort ?? APP_DEFAULTS.PREFERRED_SEARCH_SORT;
 

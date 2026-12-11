@@ -51,7 +51,7 @@ const safeDecode = (value?: string) => {
 
 const AbstractPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, isAuthenticated }) => {
   const router = useRouter();
-  const createQuery = useAuthorSearchParams();
+  const createQuery = useAuthorSearchParams({ isAuthenticated: isAuthenticated ?? false });
   const { doc, state } = useAbsRecordState({ ssr, queryId, initialDoc });
   useTrackAbstractView(doc);
 

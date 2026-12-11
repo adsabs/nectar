@@ -46,6 +46,7 @@ import {
 } from 'react';
 import { useGetAuthors } from './useGetAuthors';
 import { useAuthorSearchParams } from './useAuthorSearchParams';
+import { useSession } from '@/lib/useSession';
 import { sendGTMEvent } from '@next/third-parties/google';
 import { unwrapStringValue } from '@/utils/common/formatters';
 import { useGetAffiliations } from '@/api/search/search';
@@ -141,7 +142,8 @@ export const AllAuthorsModal = ({ bibcode, label }: IAllAuthorsModalProps): Reac
 
 const AuthorsTable = forwardRef<HTMLInputElement, { doc: IDocsEntity; onSearchClear: () => void }>(
   ({ doc, onSearchClear }, ref) => {
-    const createQuery = useAuthorSearchParams();
+    const { isAuthenticated } = useSession();
+    const createQuery = useAuthorSearchParams({ isAuthenticated });
     // process doc (extracts author information)
     const authors = useGetAuthors({ doc });
     const [list, setList] = useState(authors);

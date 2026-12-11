@@ -47,13 +47,19 @@ vi.mock('@/components/AllAuthorsModal', () => ({ AllAuthorsModal: (): null => nu
 const pageProps = (isAuthenticated: boolean) =>
   ({ ssr: { kind: 'ok' }, queryId: 'q', initialDoc: doc, isAuthenticated } as unknown as AbsPageProps);
 
-const renderAs = ({ isAuthenticated, pref }: { isAuthenticated: boolean; pref: SolrSortField }) => {
-  mocks.useSession.mockReturnValue({ isAuthenticated });
+interface IRenderAs {
+  ssrIsAuthenticated: boolean;
+  storeIsAuthenticated: boolean;
+  pref: SolrSortField;
+}
+
+const renderAs = ({ ssrIsAuthenticated, storeIsAuthenticated, pref }: IRenderAs) => {
+  mocks.useSession.mockReturnValue({ isAuthenticated: storeIsAuthenticated });
   mocks.useSettings.mockReturnValue({
     settings: { ...DEFAULT_USER_DATA, preferredSearchSort: pref },
     getSettingsState: { isPlaceholderData: false },
   });
-  render(<AbstractPage {...pageProps(isAuthenticated)} />);
+  render(<AbstractPage {...pageProps(ssrIsAuthenticated)} />);
 };
 
 const sortOf = (ariaLabel: string) => {
@@ -70,14 +76,14 @@ describe('abstract page author and ORCID link sort', () => {
     mocks.useSettings.mockReset();
   });
 
-  test('logged-in user: author and ORCID links carry the saved preference', () => {
-    renderAs({ isAuthenticated: true, pref: 'first_author' });
+  test('logged-in session: links carry the saved preference even when the store user is anonymous', () => {
+    renderAs({ ssrIsAuthenticated: true, storeIsAuthenticated: false, pref: 'first_author' });
     expect(sortOf(AUTHOR_LINK)).toEqual(['first_author asc', 'date desc']);
     expect(sortOf(ORCID_LINK)).toEqual(['first_author asc', 'date desc']);
   });
 
-  test('anonymous user: author link score desc, ORCID link date desc', () => {
-    renderAs({ isAuthenticated: false, pref: 'score' });
+  test('anonymous session: per-link defaults even when the store user is logged in', () => {
+    renderAs({ ssrIsAuthenticated: false, storeIsAuthenticated: true, pref: 'citation_count' });
     expect(sortOf(AUTHOR_LINK)).toEqual(['score desc', 'date desc']);
     expect(sortOf(ORCID_LINK)).toEqual(['date desc']);
   });

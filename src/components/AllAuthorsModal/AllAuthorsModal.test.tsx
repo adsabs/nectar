@@ -71,7 +71,7 @@ describe('AllAuthorsModal link sort, opened from a URL carrying sort=score asc',
   });
 
   test('anonymous user: links use per-link defaults, not the URL sort', async () => {
-    await openModalAs({ isAuthenticated: false, pref: 'score' });
+    await openModalAs({ isAuthenticated: false, pref: 'citation_count' });
     expect(sortOf(AUTHOR_LINK)).toEqual(['score desc', 'date desc']);
     expect(sortOf(ORCID_LINK)).toEqual(['date desc']);
   });
