@@ -67,9 +67,9 @@ const Login: NextPage = () => {
         if (next) {
           try {
             const decodedNext = decodeURIComponent(next);
-            // security: only allow relative paths (starts with / but not //)
-            if (decodedNext.startsWith('/') && !decodedNext.startsWith('//')) {
-              await router.push(stripNotifyParam(decodedNext));
+            const target = new URL(stripNotifyParam(decodedNext), window.location.origin);
+            if (decodedNext.startsWith('/') && target.origin === window.location.origin) {
+              window.location.assign(target.href);
               return undefined;
             }
           } catch {
