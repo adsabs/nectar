@@ -5,6 +5,7 @@ import { UserDataSetterEvent } from '@/components/Settings/Export/types';
 import { Dispatch, useMemo } from 'react';
 import { ExportFormatSelect } from '../ExportFormatSelect';
 import { CustomFormatSelect } from '../CustomFormatSelect';
+import { CopyCitationFormatField } from '../CopyCitationFormatField';
 import { useSettings } from '@/lib/useSettings';
 import { SampleTextArea } from '../SampleTextArea';
 import { IDocsEntity } from '@/api/search/types';
@@ -82,6 +83,7 @@ export const GeneralTabPanel = ({ sampleBib, selectedOption, dispatch }: IGenera
     <Stack direction="column">
       <ExportFormatSelect selectedOption={selectedOption} onChange={handleApplyDefaultExportFormat} />
       {selectedOption.id === ExportApiFormatKey.custom && <CustomFormatSelect onChange={handleChangeCustomDefault} />}
+      <CopyCitationFormatField exportFormatOption={selectedOption} dispatch={dispatch} />
       {isLoading ? (
         <LoadingMessage message="Loading" />
       ) : (

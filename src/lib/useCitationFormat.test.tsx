@@ -9,6 +9,7 @@ import { ApiTargets } from '@/api/models';
 import { DEFAULT_USER_DATA } from '@/api/user/models';
 import { IADSApiUserDataResponse } from '@/api/user/types';
 import { DEFAULT_EXPORT_FORMATS } from '@/components/CitationExporter/models';
+import { encodeCopyCitationOverride } from '@/lib/citationFormat';
 import { apiHandlerRoute } from '@/mocks/mockHelpers';
 import { server } from '@/mocks/server';
 import { createStore, StoreProvider } from '@/store';
@@ -181,5 +182,82 @@ describe('useCitationFormat through the real settings query', () => {
 
     expect(resolved.id).toBe('agu');
     expect(resolved.asHtml).toBe(true);
+  });
+});
+
+describe('the copy override reaches copying without reaching export (copy-override criterion 7)', () => {
+  const signedInWithOverride = (settings: Partial<IADSApiUserDataResponse>) => {
+    mocks.useSession.mockReturnValue({ isAuthenticated: true });
+    server.use(settingsHandler(settings));
+    return renderCitationFormat();
+  };
+
+  test('format stays on the export preference while copyFormat follows the override', async () => {
+    const { result } = signedInWithOverride({
+      defaultExportFormat: 'BibTeX',
+      defaultCitationFormat: encodeCopyCitationOverride('ris'),
+    });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.format.id).toBe('bibtex');
+    expect(result.current.copyFormat.id).toBe('ris');
+  });
+
+  test('the two agree when no override is stored', async () => {
+    const { result } = signedInWithOverride({ defaultExportFormat: 'RIS', defaultCitationFormat: '' });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.format.id).toBe('ris');
+    expect(result.current.copyFormat.id).toBe('ris');
+  });
+
+  test('a legacy bare value moves neither of them', async () => {
+    const { result } = signedInWithOverride({ defaultExportFormat: 'BibTeX', defaultCitationFormat: 'agu' });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.format.id).toBe('bibtex');
+    expect(result.current.copyFormat.id).toBe('bibtex');
+  });
+
+  test('resolveWithSettings resolves the copy format, since only copy surfaces call it', async () => {
+    const { result } = signedInWithOverride({ defaultExportFormat: 'BibTeX' });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    const resolved = result.current.resolveWithSettings({
+      ...DEFAULT_USER_DATA,
+      defaultExportFormat: 'BibTeX',
+      defaultCitationFormat: encodeCopyCitationOverride('ris'),
+    });
+
+    expect(resolved.id).toBe('ris');
+  });
+
+  test('an override naming a format outside the copy list moves neither of them', async () => {
+    const { result } = signedInWithOverride({
+      defaultExportFormat: 'BibTeX',
+      defaultCitationFormat: encodeCopyCitationOverride('apsj'),
+    });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.format.id).toBe('bibtex');
+    expect(result.current.copyFormat.id).toBe('bibtex');
+  });
+
+  test('an override of a custom format moves neither of them', async () => {
+    const { result } = signedInWithOverride({
+      defaultExportFormat: 'BibTeX',
+      defaultCitationFormat: encodeCopyCitationOverride('custom'),
+      customFormats: [{ id: 'format-abc', name: 'My Format', code: '%1H:%Y:%q' }],
+    });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.format.id).toBe('bibtex');
+    expect(result.current.copyFormat.id).toBe('bibtex');
   });
 });

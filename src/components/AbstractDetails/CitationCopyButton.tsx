@@ -35,7 +35,7 @@ const buildExportParams = (
 });
 
 export const CitationCopyButton = ({ bibcode, onOpenModal }: ICitationCopyButtonProps): ReactElement => {
-  const { format, isReady, resolveWithSettings } = useCitationFormat();
+  const { copyFormat: format, isReady, resolveWithSettings } = useCitationFormat();
   const { settings } = useSettings();
   const queryClient = useQueryClient();
   const toast = useToast();
