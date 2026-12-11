@@ -33,6 +33,7 @@ import { noop } from '@/utils/common/noop';
 import { useTour } from './useTour';
 import { useRouter } from 'next/router';
 import { useScreenSize } from '@/lib/useScreenSize';
+import { ExploreDropdown } from './ExploreDropdown';
 
 export const NavMenus = (): ReactElement => {
   const { tourType, tour } = useTour();
@@ -141,6 +142,17 @@ export const NavMenus = (): ReactElement => {
                   <AccordionItem>
                     <AccordionButton>
                       <Box flex="1" textAlign="left" fontWeight="medium">
+                        Explore
+                      </Box>
+                      <AccordionIcon />
+                    </AccordionButton>
+                    <AccordionPanel>
+                      <ExploreDropdown type={ListType.ACCORDION} onFinished={onClose} />
+                    </AccordionPanel>
+                  </AccordionItem>
+                  <AccordionItem>
+                    <AccordionButton>
+                      <Box flex="1" textAlign="left" fontWeight="medium">
                         About
                       </Box>
                       <AccordionIcon />
@@ -177,6 +189,7 @@ export const NavMenus = (): ReactElement => {
           </Button>
           <FeedbackDropdown type={ListType.DROPDOWN} />
           <OrcidDropdown type={ListType.DROPDOWN} />
+          <ExploreDropdown type={ListType.DROPDOWN} />
           <AboutDropdown type={ListType.DROPDOWN} />
           <Menu variant="navbar">
             <MenuButton

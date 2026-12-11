@@ -2,10 +2,17 @@ import { useDownloadFile } from '@/lib/useDownloadFile';
 import { act, renderHook } from '@testing-library/react';
 import { saveAs } from 'file-saver';
 import { afterEach, expect, test, vi } from 'vitest';
+import { ExternalLinkAction, IADSApiUserDataResponse } from '@/api/user/types';
 
 vi.mock('file-saver', () => ({
   saveAs: vi.fn(),
 }));
+
+const mocks = vi.hoisted(() => ({
+  useSettings: vi.fn((): { settings: Partial<IADSApiUserDataResponse> } => ({ settings: {} })),
+}));
+
+vi.mock('@/lib/useSettings', () => ({ useSettings: mocks.useSettings }));
 
 const defaultURI = 'blob:http://localhost:8000/9303db9e-5b75-4d87-9aa8-804d7e59c29b';
 
@@ -156,6 +163,18 @@ test('Browser type', () => {
   act(() => result.current.onDownload());
   expect(global.open).toBeCalledWith(defaultURI, '_blank');
   expect(result.current.hasDownloaded).toBeTruthy();
+});
+
+test('a browser download opens a new tab even when external links are set to the current tab', () => {
+  mocks.useSettings.mockReturnValue({ settings: { externalLinkAction: ExternalLinkAction.OpenCurrentTab } });
+
+  const { result } = renderHook((props: Parameters<typeof useDownloadFile>) => useDownloadFile(...props), {
+    initialProps: ['test', { type: 'BROWSER' }],
+  });
+
+  act(() => result.current.onDownload());
+
+  expect(global.open).toBeCalledWith(defaultURI, '_blank');
 });
 
 test('takes in a function for the value', () => {

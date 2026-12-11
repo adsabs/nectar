@@ -2,7 +2,7 @@ import { SimpleLink } from '@/components/SimpleLink';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 import { Box, Flex, Heading, Text } from '@chakra-ui/react';
 import { IExplorerFacet } from './types';
-import { databases, explorerCollections, explorerFacets } from './data';
+import { databases, explorerCollections, explorerFacets } from './data/data';
 import { useGetSearchFacetJSON } from '@/api/search/search';
 import { getSearchFacetParams } from '../SearchFacet/useGetFacetData';
 import { allRecordsQuery, makeBibgroupSearchLink, makeJournalSearchLink, searchFacetDefaultParams } from './helpers';
@@ -11,7 +11,7 @@ import { IADSApiSearchParams } from '@/api/search/types';
 import { useEffect, useState } from 'react';
 import { FeaturedPapers } from './FeaturedPapers';
 import { FacetFieldTable } from './FacetFieldTable';
-import { SubFacetCard, SubFacetSimpleCard } from './SubFacetCard';
+import { RadioCard } from './RadioCard';
 import { OverTimeChart } from './OverTimeChart';
 
 const cid = 'database';
@@ -111,14 +111,15 @@ export const DatabaseItem = ({ facetValue }: { facetValue: IExplorerFacet['searc
             </Heading>
             <Flex gap={4} width="full" flexWrap="wrap">
               {subFacets.map((d) => (
-                <SubFacetCard
-                  key={`disc-${d.label}`}
+                <RadioCard
+                  key={`database-${d.label}`}
                   facet={d}
                   recordCount={
                     countData?.[collection.facetField].buckets.find((db) => db.val === d.facetKey)?.count || 0
                   }
                   selected={d.id === subFacetDatabase?.id}
                   onSelect={handleSelectSubset}
+                  useBackgroundImage
                 />
               ))}
             </Flex>
@@ -130,11 +131,12 @@ export const DatabaseItem = ({ facetValue }: { facetValue: IExplorerFacet['searc
           </Heading>
           <Flex gap={4} width="full" flexWrap="wrap">
             {explorerFacets.doctype.map((d) => (
-              <SubFacetSimpleCard
+              <RadioCard
                 key={`doctype-${d.label}`}
                 facet={d}
                 selected={d.id === subFacetDoctype?.id}
                 onSelect={handleSelectDoctype}
+                useIcon
               />
             ))}
           </Flex>

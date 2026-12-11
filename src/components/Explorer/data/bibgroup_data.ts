@@ -21,9 +21,9 @@ import {
   StarOrbitIcon,
   OldSatelliteIcon,
   UsgsIcon,
-} from '../icons/browser/bibgroup';
+} from '../../icons/browser/bibgroup';
 
-import { IFacetDetail } from './types';
+import { IFacetDetail } from '../types';
 
 export const bibgroupDetails: Record<string, IFacetDetail> = {
   PhysEd: { facetKey: 'PhysEd', title: 'Physics Education', icon: AtomIcon },
