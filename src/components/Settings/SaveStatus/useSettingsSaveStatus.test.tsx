@@ -64,6 +64,7 @@ const renderStatusBesideWriter = () => {
 };
 
 let releaseResponses: Array<() => void> = [];
+let failNextSave = false;
 
 beforeEach(() => {
   server.use(
@@ -72,12 +73,17 @@ beforeEach(() => {
     ),
     rest.post(apiHandlerRoute(ApiTargets.USER_DATA), async (_req, res, ctx) => {
       await new Promise<void>((release) => releaseResponses.push(release));
+      if (failNextSave) {
+        failNextSave = false;
+        return res(ctx.status(500), ctx.json({ error: 'boom' }));
+      }
       return res(ctx.status(200), ctx.json({ ...DEFAULT_USER_DATA, [UserDataKeys.MIN_AUTHOR_RESULT]: '7' }));
     }),
   );
 });
 
 afterEach(() => {
+  failNextSave = false;
   observedKinds = [];
   releaseResponses.forEach((release) => release());
   releaseResponses = [];
@@ -100,5 +106,19 @@ describe('useSettingsSaveStatus', () => {
 
     await act(async () => vi.advanceTimersByTimeAsync(savedObservedAt + 2100 - Date.now()));
     expect(latestKind()).toBe('idle');
+  });
+
+  test('keeps reporting "error" after a failed save, well past the saved timeout', async () => {
+    failNextSave = true;
+    vi.useFakeTimers();
+    renderStatusBesideWriter();
+
+    fireEvent.click(screen.getByRole('button', { name: 'write setting' }));
+    await waitFor(() => expect(releaseResponses).toHaveLength(1));
+    await act(async () => releaseResponses[0]());
+    await waitFor(() => expect(latestKind()).toBe('error'));
+
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(latestKind()).toBe('error');
   });
 });

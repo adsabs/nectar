@@ -1,32 +1,35 @@
 import { Mutation, MutationCache, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
+import { IADSApiUserDataParams, IADSApiUserDataResponse } from '@/api/user/types';
 import { userKeys } from '@/api/user/user';
 
-export type SaveStatusKind = 'idle' | 'saving' | 'saved';
+type SettingsMutation = Mutation<IADSApiUserDataResponse, unknown, Partial<IADSApiUserDataParams>>;
+
+export type SaveStatusKind = 'idle' | 'saving' | 'saved' | 'error';
 
 export interface ISaveStatusSnapshot {
   kind: SaveStatusKind;
   mutationId?: number;
-  variables?: unknown;
+  variables?: Partial<IADSApiUserDataParams>;
 }
 
 const SAVED_VISIBLE_MS = 2000;
 const IDLE: ISaveStatusSnapshot = { kind: 'idle' };
 
-const getLatestMutation = (mutations: Mutation[]) =>
-  mutations.reduce<Mutation | undefined>(
+const getLatestMutation = (mutations: SettingsMutation[]) =>
+  mutations.reduce<SettingsMutation | undefined>(
     (latest, mutation) => (!latest || mutation.mutationId > latest.mutationId ? mutation : latest),
     undefined,
   );
 
-const toSnapshot = (kind: SaveStatusKind, mutation: Mutation): ISaveStatusSnapshot => ({
+const toSnapshot = (kind: SaveStatusKind, mutation: SettingsMutation): ISaveStatusSnapshot => ({
   kind,
   mutationId: mutation.mutationId,
   variables: mutation.state.variables,
 });
 
-const deriveSnapshot = (mutations: Mutation[]): ISaveStatusSnapshot => {
+const deriveSnapshot = (mutations: SettingsMutation[]): ISaveStatusSnapshot => {
   const inFlight = getLatestMutation(mutations.filter((m) => m.state.status === 'loading'));
   if (inFlight) {
     return toSnapshot('saving', inFlight);
@@ -35,15 +38,20 @@ const deriveSnapshot = (mutations: Mutation[]): ISaveStatusSnapshot => {
   switch (latest?.state.status) {
     case 'success':
       return toSnapshot('saved', latest);
+    case 'error':
+      return toSnapshot('error', latest);
     default:
       return IDLE;
   }
 };
 
 const findSettingsMutations = (cache: MutationCache) =>
-  cache.findAll({ mutationKey: userKeys.updateUserSettings(), exact: true });
+  cache.findAll({
+    mutationKey: userKeys.updateUserSettings(),
+    exact: true,
+  }) as unknown as SettingsMutation[];
 
-const getNewestId = (mutations: Mutation[]) => getLatestMutation(mutations)?.mutationId ?? 0;
+const getNewestId = (mutations: SettingsMutation[]) => getLatestMutation(mutations)?.mutationId ?? 0;
 
 const isSameSnapshot = (a: ISaveStatusSnapshot, b: ISaveStatusSnapshot) =>
   a.kind === b.kind && a.mutationId === b.mutationId;

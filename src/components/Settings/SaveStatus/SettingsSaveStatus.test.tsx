@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SettingsLayout } from '@/components/Layout/SettingsLayout';
 import { ApiTargets } from '@/api/models';
 import { DEFAULT_USER_DATA } from '@/api/user/models';
-import { IADSApiUserDataParams, UserDataKeys } from '@/api/user/types';
+import { IADSApiUserDataParams, IADSApiUserDataResponse, UserDataKeys } from '@/api/user/types';
+import { userKeys } from '@/api/user/user';
 import { DEFAULT_EXPORT_FORMATS } from '@/components/CitationExporter/models';
 import { useSettings } from '@/lib/useSettings';
 import { apiHandlerRoute } from '@/mocks/mockHelpers';
@@ -197,6 +198,54 @@ describe('SettingsSaveStatus in the settings header', () => {
     await waitFor(() => expect(within(status).getByText('Saving…')).toBeInTheDocument());
     await act(async () => gates[1].resolve());
     await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
+  });
+
+  test('shows "Couldn\'t save" with a Retry that resends the same values, and keeps the error toast', async () => {
+    const { gates, bodies } = gateSettingsPost((index) => (index === 0 ? 500 : 200));
+    const queryClient = new QueryClient();
+    renderSettingsPage(queryClient);
+    const cachedMinAuthors = () =>
+      queryClient.getQueryData<IADSApiUserDataResponse>(userKeys.getUserSettings())?.[UserDataKeys.MIN_AUTHOR_RESULT];
+    const status = screen.getByRole('status');
+
+    writeSetting();
+    await waitFor(() => expect(gates).toHaveLength(1));
+    await act(async () => gates[0].resolve());
+
+    await waitFor(() => expect(within(status).getByText("Couldn't save")).toBeInTheDocument());
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Something went wrong.', status: 'error' }),
+    );
+
+    expect(within(status).queryByRole('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(gates).toHaveLength(2));
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(within(status).getByText('Saving…')).toBeInTheDocument();
+    expect(status).not.toHaveTextContent("Couldn't save");
+
+    await act(async () => gates[1].resolve());
+    await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
+    expect(status).not.toHaveTextContent("Couldn't save");
+    expect(cachedMinAuthors()).toBe('7');
+  });
+
+  test('clears "Couldn\'t save" when a later ordinary save succeeds', async () => {
+    const { gates } = gateSettingsPost((index) => (index === 0 ? 500 : 200));
+    renderSettingsPage();
+    const status = screen.getByRole('status');
+
+    writeSetting();
+    await waitFor(() => expect(gates).toHaveLength(1));
+    await act(async () => gates[0].resolve());
+    await waitFor(() => expect(within(status).getByText("Couldn't save")).toBeInTheDocument());
+
+    writeOtherSetting();
+    await waitFor(() => expect(gates).toHaveLength(2));
+    await act(async () => gates[1].resolve());
+    await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
+    expect(status).not.toHaveTextContent("Couldn't save");
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
   test('shows "Saved" after a successful save, then removes it from the live region', async () => {
