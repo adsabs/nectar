@@ -10,8 +10,8 @@ export const SettingsSaveStatus: FC = () => {
   const retry = useRetrySettingsSave(variables);
 
   return (
-    <HStack minW="110px" justify="flex-end" spacing={2}>
-      <HStack role="status" aria-live="polite" spacing={2}>
+    <HStack minW={{ base: 0, md: '110px' }} justify="flex-end" spacing={2}>
+      <HStack role="status" aria-live="polite" spacing={2} whiteSpace="nowrap">
         {kind === 'saving' && (
           <>
             <Spinner size="sm" aria-hidden="true" />

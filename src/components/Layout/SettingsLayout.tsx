@@ -22,13 +22,17 @@ export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, head
       </Head>
       <SettingsSideNav />
       <Stack direction="column" as="section" aria-labelledby="title" spacing={1} width="full">
-        <Flex justify="space-between" align="center">
+        <Flex
+          direction={{ base: 'column', md: 'row' }}
+          justify="space-between"
+          align={{ base: 'stretch', md: 'center' }}
+        >
           <Heading as="h2" fontSize="2xl" variant="abstract" id="settings-section-title">
             <Text as="span" fontSize="xl" id="title">
               {title}
             </Text>
           </Heading>
-          <HStack spacing={4}>
+          <HStack spacing={4} justify="flex-end" mt={{ base: headerAction ? 2 : 0, md: 0 }}>
             <SettingsSaveStatus />
             {headerAction}
           </HStack>
