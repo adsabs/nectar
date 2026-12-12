@@ -1,16 +1,17 @@
-import { Flex, Heading, LayoutProps, Stack, Text } from '@chakra-ui/react';
+import { Flex, Heading, HStack, LayoutProps, Stack, Text } from '@chakra-ui/react';
 
 import Head from 'next/head';
 import { FC, ReactNode } from 'react';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { SuspendedAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { BRAND_NAME_FULL } from '@/config';
-import { SettingsSideNav } from '@/components/Settings';
+import { SettingsSaveStatus, SettingsSideNav } from '@/components/Settings';
 
 interface ISettingsLayoutProps {
   title: string;
   maxW?: LayoutProps['maxW'];
   headerAction?: ReactNode;
+  children: ReactNode;
 }
 
 export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, headerAction }) => {
@@ -27,7 +28,10 @@ export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, head
               {title}
             </Text>
           </Heading>
-          {headerAction}
+          <HStack spacing={4}>
+            <SettingsSaveStatus />
+            {headerAction}
+          </HStack>
         </Flex>
         <ErrorBoundary fallbackRender={Fallback}>{children}</ErrorBoundary>
       </Stack>
