@@ -73,7 +73,11 @@ export const useSettingsSaveStatus = (): ISaveStatusSnapshot => {
       setSnapshot((prev) => (isSameSnapshot(prev, next) ? prev : next));
     };
     sync();
-    return cache.subscribe(sync);
+    return cache.subscribe((event) => {
+      if (event.type === 'added' || event.type === 'removed' || event.type === 'updated') {
+        sync();
+      }
+    });
   }, [cache]);
 
   const { kind, mutationId } = snapshot;

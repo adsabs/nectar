@@ -171,7 +171,8 @@ describe('SettingsSaveStatus in the settings header', () => {
     expect(status).not.toHaveTextContent(/saved/i);
 
     await act(async () => gates[0].resolve());
-    await waitFor(() => expect(status).not.toHaveTextContent(/saving/i));
+    await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
+    expect(status).not.toHaveTextContent(/saving/i);
   });
 
   test('does not flash "Saved" for a save that finished before the header mounted', async () => {
@@ -243,6 +244,21 @@ describe('SettingsSaveStatus in the settings header', () => {
     await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
     expect(status).not.toHaveTextContent("Couldn't save");
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  test('replaces "Saved" with "Saving…" at once when another save starts', async () => {
+    const { gates } = gateSettingsPost(() => 200);
+    renderSettingsPage();
+    const status = screen.getByRole('status');
+
+    writeSetting();
+    await waitFor(() => expect(gates).toHaveLength(1));
+    await act(async () => gates[0].resolve());
+    await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
+
+    writeOtherSetting();
+    await waitFor(() => expect(within(status).getByText('Saving…')).toBeInTheDocument());
+    expect(status).not.toHaveTextContent(/saved/i);
   });
 
   test('shows "Saved" after a successful save, then removes it from the live region', async () => {

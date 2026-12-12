@@ -24,12 +24,14 @@ export const SettingsSaveStatus: FC = () => {
             <Text fontSize="sm">Couldn&apos;t save</Text>
           </>
         )}
-        <Fade in={kind === 'saved'} unmountOnExit>
-          <HStack spacing={1}>
-            <CheckIcon boxSize={3} aria-hidden="true" />
-            <Text fontSize="sm">Saved</Text>
-          </HStack>
-        </Fade>
+        {kind === 'saved' && (
+          <Fade in>
+            <HStack spacing={1}>
+              <CheckIcon boxSize={3} aria-hidden="true" />
+              <Text fontSize="sm">Saved</Text>
+            </HStack>
+          </Fade>
+        )}
       </HStack>
       {kind === 'error' && (
         <Button variant="link" size="sm" onClick={retry}>

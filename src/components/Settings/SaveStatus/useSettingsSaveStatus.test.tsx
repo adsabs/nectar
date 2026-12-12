@@ -108,6 +108,29 @@ describe('useSettingsSaveStatus', () => {
     expect(latestKind()).toBe('idle');
   });
 
+  test('reports "saved" again for a second save made after the first "saved" cleared', async () => {
+    vi.useFakeTimers();
+    renderStatusBesideWriter();
+    const saveAndRelease = async (index: number) => {
+      fireEvent.click(screen.getByRole('button', { name: 'write setting' }));
+      await waitFor(() => expect(releaseResponses).toHaveLength(index + 1));
+      await act(async () => releaseResponses[index]());
+    };
+
+    await saveAndRelease(0);
+    await waitFor(() => expect(latestKind()).toBe('saved'));
+    await act(async () => vi.advanceTimersByTimeAsync(2100));
+    expect(latestKind()).toBe('idle');
+
+    await saveAndRelease(1);
+    await waitFor(() => expect(latestKind()).toBe('saved'));
+    const secondSavedAt = Date.now();
+    await act(async () => vi.advanceTimersByTimeAsync(secondSavedAt + 1900 - Date.now()));
+    expect(latestKind()).toBe('saved');
+    await act(async () => vi.advanceTimersByTimeAsync(secondSavedAt + 2100 - Date.now()));
+    expect(latestKind()).toBe('idle');
+  });
+
   test('keeps reporting "error" after a failed save, well past the saved timeout', async () => {
     failNextSave = true;
     vi.useFakeTimers();
