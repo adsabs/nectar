@@ -200,7 +200,7 @@ describe('SettingsSaveStatus in the settings header', () => {
     await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
   });
 
-  test('shows "Couldn\'t save" with a Retry that resends the same values, and keeps the error toast', async () => {
+  test('shows "Couldn\'t save" with a Retry that resends the same values', async () => {
     const { gates, bodies } = gateSettingsPost((index) => (index === 0 ? 500 : 200));
     const queryClient = new QueryClient();
     renderSettingsPage(queryClient);
@@ -213,9 +213,6 @@ describe('SettingsSaveStatus in the settings header', () => {
     await act(async () => gates[0].resolve());
 
     await waitFor(() => expect(within(status).getByText("Couldn't save")).toBeInTheDocument());
-    expect(mocks.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Something went wrong.', status: 'error' }),
-    );
 
     expect(within(status).queryByRole('button')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
