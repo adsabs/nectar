@@ -1,5 +1,5 @@
-import { Mutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Mutation, MutationCache, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
 import { userKeys } from '@/api/user/user';
 
@@ -40,17 +40,27 @@ const deriveSnapshot = (mutations: Mutation[]): ISaveStatusSnapshot => {
   }
 };
 
+const findSettingsMutations = (cache: MutationCache) =>
+  cache.findAll({ mutationKey: userKeys.updateUserSettings(), exact: true });
+
+const getNewestId = (mutations: Mutation[]) => getLatestMutation(mutations)?.mutationId ?? 0;
+
 const isSameSnapshot = (a: ISaveStatusSnapshot, b: ISaveStatusSnapshot) =>
   a.kind === b.kind && a.mutationId === b.mutationId;
 
 export const useSettingsSaveStatus = (): ISaveStatusSnapshot => {
   const cache = useQueryClient().getMutationCache();
+  const cutoffRef = useRef<number>();
+  if (cutoffRef.current === undefined) {
+    cutoffRef.current = getNewestId(findSettingsMutations(cache));
+  }
   const [snapshot, setSnapshot] = useState<ISaveStatusSnapshot>(IDLE);
   const [dismissedId, setDismissedId] = useState<number>();
 
   useEffect(() => {
     const sync = () => {
-      const mutations = cache.findAll({ mutationKey: userKeys.updateUserSettings(), exact: true });
+      const cutoff = cutoffRef.current ?? 0;
+      const mutations = findSettingsMutations(cache).filter((m) => m.mutationId > cutoff);
       const next = deriveSnapshot(mutations);
       setSnapshot((prev) => (isSameSnapshot(prev, next) ? prev : next));
     };

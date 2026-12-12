@@ -88,22 +88,28 @@ const SettingsWriter = () => {
   );
 };
 
-const renderSettingsPage = (queryClient = new QueryClient()) => {
+const providersFor = (queryClient: QueryClient) => {
   const store = createStore({});
-  const wrapper = ({ children }: { children: ReactNode }) => (
+  const Providers = ({ children }: { children: ReactNode }) => (
     <ThemeProvider theme={theme}>
       <QueryClientProvider client={queryClient}>
         <StoreProvider createStore={() => store}>{children}</StoreProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );
-  return render(
+  return Providers;
+};
+
+const renderSettingsPage = (queryClient = new QueryClient()) =>
+  render(
     <SettingsLayout title="Search Settings">
       <SettingsWriter />
     </SettingsLayout>,
-    { wrapper },
+    { wrapper: providersFor(queryClient) },
   );
-};
+
+const renderWriterWithoutHeader = (queryClient: QueryClient) =>
+  render(<SettingsWriter />, { wrapper: providersFor(queryClient) });
 
 const writeSetting = () => fireEvent.click(screen.getByRole('button', { name: 'write setting' }));
 const writeOtherSetting = () => fireEvent.click(screen.getByRole('button', { name: 'write other setting' }));
@@ -165,6 +171,32 @@ describe('SettingsSaveStatus in the settings header', () => {
 
     await act(async () => gates[0].resolve());
     await waitFor(() => expect(status).not.toHaveTextContent(/saving/i));
+  });
+
+  test('does not flash "Saved" for a save that finished before the header mounted', async () => {
+    const { gates } = gateSettingsPost(() => 200);
+    const queryClient = new QueryClient();
+    const mutationStatuses = () =>
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map((m) => m.state.status);
+
+    const previousPage = renderWriterWithoutHeader(queryClient);
+    writeSetting();
+    await waitFor(() => expect(gates).toHaveLength(1));
+    await act(async () => gates[0].resolve());
+    await waitFor(() => expect(mutationStatuses()).toEqual(['success']));
+    previousPage.unmount();
+
+    renderSettingsPage(queryClient);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    writeOtherSetting();
+    await waitFor(() => expect(within(status).getByText('Saving…')).toBeInTheDocument());
+    await act(async () => gates[1].resolve());
+    await waitFor(() => expect(within(status).getByText('Saved')).toBeInTheDocument());
   });
 
   test('shows "Saved" after a successful save, then removes it from the live region', async () => {

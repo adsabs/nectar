@@ -31,7 +31,7 @@ vi.mock('@chakra-ui/react', async () => {
 let observedKinds: SaveStatusKind[] = [];
 const latestKind = () => observedKinds[observedKinds.length - 1];
 
-const StatusReader = () => {
+const StatusReader = (): null => {
   const { kind } = useSettingsSaveStatus();
   useLayoutEffect(() => {
     observedKinds.push(kind);
