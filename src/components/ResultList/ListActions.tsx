@@ -56,8 +56,9 @@ import { Bibcode } from '@/api/search/types';
 import { ExportApiFormatKey } from '@/api/export/types';
 import { useCitationFormat } from '@/lib/useCitationFormat';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAlignLeft, faHighlighter } from '@fortawesome/free-solid-svg-icons';
+import { faAlignLeft, faCompressAlt, faHighlighter } from '@fortawesome/free-solid-svg-icons';
 import { config } from '@fortawesome/fontawesome-svg-core';
+import { usePreferredLayout } from '@/lib/usePreferredLayout';
 
 config.autoAddCss = false;
 
@@ -86,6 +87,8 @@ export const ListActions = (props: IListActionsProps): ReactElement => {
     onOpen: onCreateNotificationOpen,
     onClose: onCreateNotificationClose,
   } = useDisclosure();
+
+  const { isCompactMode, toggleLayout } = usePreferredLayout();
 
   useEffect(() => {
     setExploreAll(noneSelected);
@@ -183,13 +186,14 @@ export const ListActions = (props: IListActionsProps): ReactElement => {
         <VisuallyHidden as="h2" id="result-actions-title">
           Result Actions
         </VisuallyHidden>
-        <Flex justifyContent="space-between" width="full" gap={1}>
+        <Flex direction={{ base: 'column', sm: 'row' }} justifyContent="space-between" width="full" gap={1}>
           <SortWrapper onChange={onSortChange} />
           {isClient && (
             <Flex gap={1}>
               <NotificationBellButton isAuthenticated={isAuthenticated} onOpenNotification={onCreateNotificationOpen} />
               <HighlightsToggle />
               <AbstractsToggle />
+              <CompactViewToggle isCompactMode={isCompactMode} toggleLayout={toggleLayout} />
             </Flex>
           )}
         </Flex>
@@ -364,6 +368,20 @@ const AbstractsToggle = () => {
         aria-pressed={showAbstracts}
         variant={showAbstracts ? 'solid' : 'outline'}
         onClick={toggleShowAbstracts}
+      />
+    </Tooltip>
+  );
+};
+
+const CompactViewToggle = ({ isCompactMode, toggleLayout }: { isCompactMode: boolean; toggleLayout: () => void }) => {
+  return (
+    <Tooltip label={`Switch to ${isCompactMode ? 'standard' : 'compact'} view`}>
+      <IconButton
+        icon={<FontAwesomeIcon icon={faCompressAlt} />}
+        aria-label={`${isCompactMode ? 'Switch to' : 'Switch to'} expanded view`}
+        aria-pressed={isCompactMode}
+        variant={isCompactMode ? 'solid' : 'outline'}
+        onClick={toggleLayout}
       />
     </Tooltip>
   );
