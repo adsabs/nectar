@@ -33,6 +33,7 @@ import { containsMath } from '@/utils/common/mathjax';
 import { IDocsEntity } from '@/api/search/types';
 import { keys, toPairs } from 'ramda';
 import { track } from '@/lib/analytics';
+import { usePreferredLayout } from '@/lib/usePreferredLayout';
 
 const AbstractPreview = dynamic<IAbstractPreviewProps>(
   () =>
@@ -104,6 +105,8 @@ export const Item = (props: IItemProps): ReactElement => {
   const colors = useColorModeColors();
 
   const isMobile = useBreakpointValue({ base: true, md: false });
+
+  const { isCompactMode } = usePreferredLayout();
 
   const handleAbstractClick = () => {
     saveScrollPosition();
@@ -181,37 +184,36 @@ export const Item = (props: IItemProps): ReactElement => {
         <Flex
           direction={isMobile ? 'column' : 'row'}
           justifyContent={isMobile ? 'flex-start' : 'space-between'}
-          minH="40px"
+          minH={isCompactMode ? undefined : '40px'}
         >
-          <SimpleLink
-            href={`/abs/${encodedCanonicalID}/abstract`}
-            fontWeight="semibold"
-            className="article-title"
-            data-testid="result-title"
-            onClick={handleAbstractClick}
-          >
-            {containsMath(titleHtml) ? (
-              <Text as={MathJax} dangerouslySetInnerHTML={{ __html: titleHtml }} />
-            ) : (
-              <Text dangerouslySetInnerHTML={{ __html: titleHtml }} />
-            )}
-          </SimpleLink>
+          <Tooltip label={titleHtml} aria-label="title tooltip" placement="bottom" isDisabled={!isCompactMode}>
+            <SimpleLink
+              href={`/abs/${encodedCanonicalID}/abstract`}
+              fontWeight="semibold"
+              className="article-title"
+              data-testid="result-title"
+              onClick={handleAbstractClick}
+            >
+              {containsMath(titleHtml) ? (
+                <Text
+                  as={MathJax}
+                  dangerouslySetInnerHTML={{ __html: titleHtml }}
+                  noOfLines={isCompactMode ? 1 : undefined}
+                />
+              ) : (
+                <Text dangerouslySetInnerHTML={{ __html: titleHtml }} noOfLines={isCompactMode ? 1 : undefined} />
+              )}
+            </SimpleLink>
+          </Tooltip>
           <Flex alignItems="start" ml={isMobile ? 0 : 1} order={isMobile ? -1 : 0} my={isMobile ? 2 : 0}>
             {!isClient || hideActions ? null : <ItemResourceDropdowns doc={doc} rank={index} />}
           </Flex>
         </Flex>
-        <Flex direction="column">
+        <Flex direction="column" width="100%">
           {author_count > 0 && (
             <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
           )}
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
+          <Stack direction="row" fontSize="xs" mt={0.5} gap={{ base: 0.5, md: 0 }} flexWrap="wrap" divider={divider}>
             <Text>{formattedPubDate}</Text>
             <Tooltip
               label={pub}
@@ -223,18 +225,26 @@ export const Item = (props: IItemProps): ReactElement => {
             </Tooltip>
             {!!credited && <>{credited}</>}
             {cite}
+            {isCompactMode && (
+              <Stack
+                direction="row"
+                fontSize="xs"
+                mt={0.5}
+                gap={{ base: 0.5, md: 0 }}
+                flexWrap="wrap"
+                divider={divider}
+              >
+                {doc.volume && <Text>Volume: {doc.volume}</Text>}
+                {doc.page && <Text>Page/ID: {doc.page}</Text>}
+              </Stack>
+            )}
           </Stack>
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
-            {doc.volume && <Text>Volume: {doc.volume}</Text>}
-            {doc.page && <Text>Page/ID: {doc.page}</Text>}
-          </Stack>
+          {!isCompactMode && (
+            <Stack direction="row" fontSize="xs" mt={0.5} gap={{ base: 0.5, md: 0 }} flexWrap="wrap" divider={divider}>
+              {doc.volume && <Text>Volume: {doc.volume}</Text>}
+              {doc.page && <Text>Page/ID: {doc.page}</Text>}
+            </Stack>
+          )}
           {showHighlights && <Highlights highlights={highlights} isFetchingHighlights={isFetchingHighlights} />}
           <AbstractPreview
             bibcode={bibcode}

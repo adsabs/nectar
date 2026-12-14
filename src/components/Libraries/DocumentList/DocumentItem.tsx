@@ -28,6 +28,8 @@ import { noop } from '@/utils/common/noop';
 import { IDocsEntity } from '@/api/search/types';
 import { LibraryIdentifier } from '@/api/biblib/types';
 import { ChevronDownIcon } from '@chakra-ui/icons';
+import { usePreferredLayout } from '@/lib/usePreferredLayout';
+import { containsMath } from '@/utils/common/mathjax';
 
 export interface IItemProps {
   doc: IDocsEntity;
@@ -62,6 +64,7 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
   } = props;
   const { bibcode, pubdate, title = ['Untitled'], author = [], author_count, pub } = doc;
   const encodedCanonicalID = bibcode ? encodeURIComponent(bibcode) : '';
+  const titleHtml = unwrapStringValue(title);
   const formattedPubDate = getFormattedNumericPubdate(pubdate);
   const isClient = useIsClient();
   const maxAuthors = useAuthorsPerResult();
@@ -71,6 +74,8 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
 
   // annotation / abstract
   const { isOpen, onClose, onOpen, onToggle } = useDisclosure();
+
+  const { isCompactMode } = usePreferredLayout();
 
   // citations
   const cite = useNormCite ? (
@@ -116,9 +121,19 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
       </Flex>
       <Stack direction="column" width="full" spacing={0} mx={3} mt={2}>
         <Flex justifyContent="space-between">
-          <SimpleLink href={`/abs/${encodedCanonicalID}/abstract`} fontWeight="semibold">
-            <Text as={MathJax} dangerouslySetInnerHTML={{ __html: unwrapStringValue(title) }} />
-          </SimpleLink>
+          <Tooltip label={titleHtml} aria-label="title tooltip" placement="bottom" isDisabled={!isCompactMode}>
+            <SimpleLink href={`/abs/${encodedCanonicalID}/abstract`} fontWeight="semibold">
+              {containsMath(titleHtml) ? (
+                <Text
+                  as={MathJax}
+                  dangerouslySetInnerHTML={{ __html: titleHtml }}
+                  noOfLines={isCompactMode ? 1 : undefined}
+                />
+              ) : (
+                <Text dangerouslySetInnerHTML={{ __html: titleHtml }} noOfLines={isCompactMode ? 1 : undefined} />
+              )}
+            </SimpleLink>
+          </Tooltip>
           {!isClient || hideResources ? null : (
             <Flex alignItems="start" ml={1}>
               <ItemResourceDropdowns doc={doc} />
@@ -144,16 +159,11 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
             </Flex>
           )}
         </Flex>
-        <Flex direction="column">
-          <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
+        <Flex direction="column" width="100%">
+          {author_count > 0 && (
+            <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
+          )}
+          <Stack direction="row" fontSize="xs" mt={0.5} gap={{ base: 0.5, md: 0 }} flexWrap="wrap" divider={divider}>
             <Text>{formattedPubDate}</Text>
             <Tooltip
               label={pub}
@@ -164,18 +174,26 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
               <Text>{truncatedPub}</Text>
             </Tooltip>
             {cite}
+            {isCompactMode && (
+              <>
+                {doc.volume && <Text>Volume: {doc.volume}</Text>}
+                {doc.page && <Text>Page/ID: {doc.page}</Text>}
+              </>
+            )}
           </Stack>
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
-            {doc.volume && <Text>Volume: {doc.volume}</Text>}
-            {doc.page && <Text>Page/ID: {doc.page}</Text>}
-          </Stack>
+          {!isCompactMode && (
+            <Stack
+              direction={{ base: 'column', md: 'row' }}
+              fontSize="xs"
+              mt={0.5}
+              gap={{ base: 0.5, md: 0 }}
+              flexWrap="wrap"
+              divider={divider}
+            >
+              {doc.volume && <Text>Volume: {doc.volume}</Text>}
+              {doc.page && <Text>Page/ID: {doc.page}</Text>}
+            </Stack>
+          )}
           <ItemAnnotation
             library={library}
             bibcode={bibcode}
