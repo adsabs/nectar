@@ -1,5 +1,5 @@
 import { useCustomFacetSearch } from '@/api/search/search';
-import { IADSApiSearchParams } from '@/api/search/types';
+import { IADSApiSearchParams, SubFacet } from '@/api/search/types';
 import { useMemo } from 'react';
 import {
   Area,
@@ -79,7 +79,7 @@ export const OverTimeChart = ({ type, query }: { type: 'doctype' | 'refereed'; q
   const transformedData = useMemo(() => {
     if (data && data.count > 0 && type === 'doctype') {
       const temp = data.year.buckets.map((yearBucket) => {
-        return yearBucket.doctype.buckets
+        return (yearBucket.doctype as SubFacet).buckets
           .filter((doctypeBucket) => !(doctypeBucket.val as string).startsWith('0/'))
           .reduce(
             (acc, doctypeBucket) => {
@@ -107,7 +107,7 @@ export const OverTimeChart = ({ type, query }: { type: 'doctype' | 'refereed'; q
       return sortBy(prop('year'), temp);
     } else if (data && data.count > 0 && type === 'refereed') {
       const temp: Record<string, string | number>[] = data.year.buckets.map((yearBucket) => {
-        return yearBucket.property.buckets.reduce(
+        return (yearBucket.property as SubFacet).buckets.reduce(
           (acc, refereedBucket) => {
             const property = parseTitleFromKey(refereedBucket.val as string);
             const count = refereedBucket.count;

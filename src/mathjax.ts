@@ -1,5 +1,5 @@
 import { MathJax3Config, MathJaxContext } from 'better-react-mathjax';
-import { createElement, FC, ReactElement, useState, useCallback, useMemo, Fragment } from 'react';
+import { createElement, FC, PropsWithChildren, ReactElement, useState, useCallback, useMemo, Fragment } from 'react';
 import { logger } from './logger';
 import * as Sentry from '@sentry/nextjs';
 
@@ -37,7 +37,7 @@ const buildConfig = (fontURL: string): MathJax3Config => ({
   },
 });
 
-export const MathJaxProvider: FC = ({ children }): ReactElement => {
+export const MathJaxProvider: FC<PropsWithChildren> = ({ children }): ReactElement => {
   const [cdnIndex, setCdnIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
   const config = useMemo(() => buildConfig(CDN_SOURCES[cdnIndex].fontURL), [cdnIndex]);

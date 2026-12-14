@@ -112,7 +112,7 @@ describe('verifyMiddleware', () => {
     await verifyMiddleware(req, NextResponse.next(), session);
 
     const fetchCall = fetchSpy.mock.calls[0];
-    const headers = fetchCall[1].headers;
+    const headers = new Headers(fetchCall[1].headers);
     expect(headers.get('X-Amzn-Trace-Id')).toBe('Root=1-abc-def');
     expect(headers.get('X-Forwarded-For')).toBe('10.0.0.1');
   });

@@ -324,6 +324,7 @@ export const Item = ({
           <Text fontSize="sm">Score: {score}</Text>
         </Flex>
         <Flex direction="column">
+          {/* @ts-expect-error SCIX-1011 AuthorList requires maxAuthors; passing it changes rendering */}
           {author_count > 0 && <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} />}
           <Flex fontSize="xs" mt={0.5}>
             {formattedPubDate}

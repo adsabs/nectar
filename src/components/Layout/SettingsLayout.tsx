@@ -1,7 +1,7 @@
 import { Flex, Heading, LayoutProps, Stack, Text } from '@chakra-ui/react';
 
 import Head from 'next/head';
-import { FC, ReactNode } from 'react';
+import { FC, PropsWithChildren, ReactNode } from 'react';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { SuspendedAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { BRAND_NAME_FULL } from '@/config';
@@ -13,7 +13,7 @@ interface ISettingsLayoutProps {
   headerAction?: ReactNode;
 }
 
-export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, headerAction }) => {
+export const SettingsLayout: FC<PropsWithChildren<ISettingsLayoutProps>> = ({ children, title, headerAction }) => {
   return (
     <Stack direction={{ base: 'column', lg: 'row' }} spacing={6} my={{ base: 2, lg: 10 }}>
       <Head>

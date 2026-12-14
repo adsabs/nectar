@@ -2,6 +2,7 @@ import { AppState, useStore } from '@/store';
 
 import { useEffect, useState } from 'react';
 import { IOrcidProfile } from '@/api/orcid/types';
+import { IADSApiSearchResponse } from '@/api/search/types';
 import { isValidIOrcidUser } from '@/api/orcid/models';
 import { mergeOrcidMissingRecords } from '@/lib/orcid/helpers';
 import { SEARCH_NAMESPACES, useSearch } from '@/api/search/search';
@@ -19,7 +20,7 @@ export const useOrcidProfile = (
   props?: IUseOrcidProfileProps,
   options?: {
     // This hook owns its namespace; callers can't override it.
-    searchOptions: Omit<Parameters<typeof useSearch>[1], 'namespace'>;
+    searchOptions: Omit<Parameters<typeof useSearch<IADSApiSearchResponse['response']>>[1], 'namespace'>;
     profileOptions: Parameters<typeof useOrcidGetProfile>[1];
   },
 ) => {

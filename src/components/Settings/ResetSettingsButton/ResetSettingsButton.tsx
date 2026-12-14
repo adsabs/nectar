@@ -13,6 +13,10 @@ import { useSettings } from '@/lib/useSettings';
 import { IADSApiUserDataParams, UserDataKeys } from '@/api/user/types';
 import { DEFAULT_USER_DATA } from '@/api/user/models';
 
+const setDefault = <K extends UserDataKeys>(params: IADSApiUserDataParams, key: K): void => {
+  params[key] = DEFAULT_USER_DATA[key];
+};
+
 export interface ResetSettingsButtonProps {
   settingsKeys: UserDataKeys[];
   label: string;
@@ -27,7 +31,7 @@ export const ResetSettingsButton = ({ settingsKeys, label, tabName }: ResetSetti
   const handleReset = () => {
     const resetParams: IADSApiUserDataParams = {};
     for (const key of settingsKeys) {
-      resetParams[key] = DEFAULT_USER_DATA[key];
+      setDefault(resetParams, key);
     }
     updateSettings(resetParams);
     onClose();

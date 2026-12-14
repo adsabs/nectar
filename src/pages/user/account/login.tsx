@@ -52,7 +52,7 @@ const Login: NextPage = () => {
   } = useMutation<ILoginResponse, AxiosError<ILoginResponse> | Error, IUserCredentials>(
     ['login'],
     async (params) => {
-      return trackUserFlow(PERF_SPANS.AUTH_LOGIN_TOTAL, async () => {
+      return trackUserFlow(PERF_SPANS.AUTH_LOGIN_TOTAL, async (): Promise<undefined> => {
         const { data } = await axios.post<ILoginResponse>('/api/auth/login', params);
 
         if (data?.error) {

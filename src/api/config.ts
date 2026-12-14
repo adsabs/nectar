@@ -32,6 +32,7 @@ export const defaultRequestConfig: AxiosRequestConfig = {
         indices: false,
         arrayFormat: 'repeat',
         format: 'RFC1738',
+        // @ts-expect-error SCIX-1012 comparator receives parameter names; fixing it reorders every API URL
         sort: (a, b) => a - b,
         skipNulls: true,
       }),

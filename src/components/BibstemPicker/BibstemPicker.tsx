@@ -38,9 +38,9 @@ import {
   MultiValueProps,
   OptionProps,
   OptionsOrGroups,
+  SelectInstance,
 } from 'react-select';
 import AsyncCreatableSelect from 'react-select/async-creatable';
-import Select from 'react-select/dist/declarations/src/Select';
 import defaultBibstems from './defaultBibstems.json';
 import { useColorModeColorVars } from '@/lib/useColorModeColors';
 import { logger } from '@/logger';
@@ -213,7 +213,7 @@ const reducer: Reducer<
 
 const BibstemPickerImpl = (props: IBibstemPickerProps, ref: ForwardedRef<never>): ReactElement => {
   const { isMultiple, onChange, ...inputProps } = props;
-  const selectRef = useRef<Select<IBibstemOption, boolean, GroupBase<IBibstemOption>>>(null);
+  const selectRef = useRef<SelectInstance<IBibstemOption, boolean, GroupBase<IBibstemOption>>>(null);
   const [state, dispatch] = useReducer(reducer, {
     hiddenValue: '',
     inputValue: '',

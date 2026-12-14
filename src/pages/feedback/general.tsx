@@ -78,7 +78,8 @@ const GeneralForm = (): ReactElement => {
 
   const router = useRouter();
 
-  const { subject, id } = router.query;
+  const { subject: subjectParam, id } = router.query;
+  const subject = Array.isArray(subjectParam) ? subjectParam[0] : subjectParam;
 
   const initialFormValues: FormValues = {
     name: '',
