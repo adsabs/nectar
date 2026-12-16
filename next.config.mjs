@@ -20,6 +20,16 @@ const CSP = `
   .replace(/\s{2,}/g, ' ')
   .trim();
 
+// MCP OAuth consent page (api-gateway MCP OAuth, card 3.4d). Allow and Deny post to the
+// gateway, which redirects the browser to the app. Browsers check form-action on that
+// redirect too, so the app's address must be allowed: https, or a loopback port for apps on
+// the user's own computer (the gateway allows only these). frame-ancestors 'none': no other
+// page may frame the consent page and trick a click on Allow.
+const CONSENT_CSP = CSP.replace(
+  "form-action 'self';",
+  "form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none';",
+);
+
 /**
  * @type {import('next').NextConfig}
  **/
@@ -93,6 +103,14 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: CSP,
           },
+        ],
+      },
+      // Comes after the rule above: for the same header key the last matching rule wins
+      {
+        source: '/user/account/oauth-consent',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: CONSENT_CSP },
         ],
       },
     ];
