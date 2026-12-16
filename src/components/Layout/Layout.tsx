@@ -32,7 +32,8 @@ export const Layout: FC = ({ children }) => {
   const [isPrint] = useMediaQuery('print');
 
   return (
-    <Flex direction="column">
+    // At least the window height, so the footer stays at the bottom of short pages
+    <Flex direction="column" minH={isPrint ? undefined : '100vh'}>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="charset" content="utf-8" />
@@ -42,7 +43,8 @@ export const Layout: FC = ({ children }) => {
       {isPrint ? null : <SiteAlert />}
       {isPrint ? null : <NavBar />}
       {isPrint ? null : <Notification />}
-      <main>
+      {/* Takes the free height, which pushes the footer down */}
+      <main style={{ flex: 1 }}>
         {isLandingPage && <LandingTabs />}
         <Container maxW={isLandingPage ? 'container.md' : 'container.xl'} id="main-content">
           {children}
