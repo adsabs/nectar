@@ -1,12 +1,21 @@
-import { render, screen, waitFor } from '@/test-utils';
+import { fireEvent, render, screen, waitFor } from '@/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import axios, { AxiosError, AxiosHeaders } from 'axios';
 import OAuthConsentPage, { SCOPE_WORDS } from '@/pages/user/account/oauth-consent';
 import OAuthErrorPage, { ERROR_MESSAGES } from '@/pages/user/account/oauth-error';
+import LoginPage from '@/pages/user/account/login';
 
 // MCP OAuth consent and error pages (api-gateway MCP OAuth, cards 3.4 and 3.5)
 
-const router = { isReady: true, query: {} as Record<string, string>, asPath: '/', replace: vi.fn() };
+const router = {
+  isReady: true,
+  query: {} as Record<string, string>,
+  asPath: '/',
+  replace: vi.fn(),
+  push: vi.fn(),
+  reload: vi.fn(),
+  events: { on: vi.fn(), off: vi.fn() },
+};
 vi.mock('next/router', () => ({ useRouter: () => router }));
 
 // Signed in, unless a test says otherwise
@@ -37,6 +46,8 @@ beforeEach(() => {
   router.query = {};
   router.asPath = '/';
   router.replace.mockReset();
+  router.push.mockReset();
+  router.reload.mockReset();
   session.isAuthenticated = true;
 });
 
@@ -180,5 +191,33 @@ describe('OAuth error page', () => {
     if (code) {
       expect(container.textContent).not.toContain(code);
     }
+  });
+});
+
+describe('Login return to the consent page', () => {
+  // Signs in on the login page with the given ?next= and returns the window.location.assign spy
+  const signIn = async (next: string) => {
+    router.query = { next: encodeURIComponent(next) };
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { success: true } });
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign });
+    render(<LoginPage />);
+    fireEvent.change(screen.getByPlaceholderText('email@example.com'), { target: { value: 'a@example.org' } });
+    fireEvent.change(screen.getByPlaceholderText('*******'), { target: { value: 'Secret123' } });
+    fireEvent.click(screen.getByTestId('login-submit'));
+    await waitFor(() => expect(assign.mock.calls.length + router.push.mock.calls.length).toBe(1));
+    return assign;
+  };
+
+  test('goes to the consent page by a full page load, so the page gets its own CSP', async () => {
+    const assign = await signIn('/user/account/oauth-consent?request=req-1');
+    expect(assign).toHaveBeenCalledWith('/user/account/oauth-consent?request=req-1');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  test('goes to other pages by an in-app jump, as before', async () => {
+    const assign = await signIn('/user/account/oauth-consent-other?request=req-1');
+    expect(router.push).toHaveBeenCalledWith('/user/account/oauth-consent-other?request=req-1');
+    expect(assign).not.toHaveBeenCalled();
   });
 });

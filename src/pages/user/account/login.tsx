@@ -31,6 +31,7 @@ import { IUserCredentials } from '@/api/user/types';
 import { NotificationId } from '@/store/slices';
 import { useStore } from '@/store';
 import { trackUserFlow, PERF_SPANS } from '@/lib/performance';
+import { OAUTH_CONSENT_PAGE } from '@/api/oauth/oauth';
 
 const initialParams: IUserCredentials = { email: '', password: '' };
 
@@ -69,7 +70,15 @@ const Login: NextPage = () => {
             const decodedNext = decodeURIComponent(next);
             // security: only allow relative paths (starts with / but not //)
             if (decodedNext.startsWith('/') && !decodedNext.startsWith('//')) {
-              await router.push(stripNotifyParam(decodedNext));
+              const target = stripNotifyParam(decodedNext);
+              // The consent page's Allow and Deny need its own CSP form-action, which only a full
+              // page load applies; an in-app jump keeps this page's CSP and the browser blocks the
+              // redirect to the app
+              if (target.split(/[?#]/)[0] === OAUTH_CONSENT_PAGE) {
+                window.location.assign(target);
+                return undefined;
+              }
+              await router.push(target);
               return undefined;
             }
           } catch {

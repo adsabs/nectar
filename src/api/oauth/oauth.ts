@@ -12,6 +12,9 @@ export const GATEWAY_BASE = '/v1';
 // The page the gateway sends refused sign-ins to (gateway setting MCP_OAUTH_ERROR_PAGE_PATH)
 export const OAUTH_ERROR_PAGE = '/user/account/oauth-error';
 
+// The page the gateway sends app sign-ins to (gateway setting MCP_OAUTH_CONSENT_PATH)
+export const OAUTH_CONSENT_PAGE = '/user/account/oauth-consent';
+
 // The gateway's fixed error codes for the error page (api-gateway apigateway/cimd.py)
 export type OAuthErrorCode =
   | 'invalid_client_id'
