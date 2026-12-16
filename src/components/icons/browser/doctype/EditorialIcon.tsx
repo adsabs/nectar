@@ -1,26 +1,24 @@
 import { forwardRef, Ref, SVGProps } from 'react';
 const icon = (props: SVGProps<SVGSVGElement>, ref: Ref<SVGSVGElement>) => (
   <svg
-    width="64px"
-    height="64px"
+    xmlns="http://www.w3.org/2000/svg"
+    width={24}
+    height={24}
     viewBox="0 0 24 24"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    role="img"
+    stroke="#EC4899"
+    strokeWidth={1.5}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="lucide lucide-file-pen-line preview-icon"
     ref={ref}
+    role="img"
     {...props}
   >
-    <g id="SVGRepo_bgCarrier" strokeWidth={0} />
-    <g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round" />
-    <g id="SVGRepo_iconCarrier">
-      <path
-        d="M 12 2.25 c 2.85 2.85 4.5 5.85 4.5 9 l -4.5 4.5 l -4.5 -4.5 c 0 -3.15 1.65 -6.15 4.5 -9 z"
-        stroke="#EC4899"
-        strokeWidth={1.2}
-      />
-      <path d="M 12 9.38 V 13.5" stroke="#EC4899" strokeWidth={1.2} />
-      <circle cx="12" cy="7.5" r="0.98" stroke="#EC4899" strokeWidth={1.2} />
-    </g>
+    <path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z" />
+    <path d="M14.487 7.858A1 1 0 0 1 14 7V2" />
+    <path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516" />
+    <path d="M8 18h1" />
   </svg>
 );
 export const EditorialIcon = forwardRef(icon);

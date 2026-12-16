@@ -20,6 +20,7 @@ import { MouseEventHandler, ReactElement, useEffect, useState } from 'react';
 import { isBrowser } from '@/utils/common/guards';
 import { IDocsEntity } from '@/api/search/types';
 import { CitationCopyMenuItem } from './CitationCopyMenuItem';
+import { useExternalLinkTarget } from '@/lib/useExternalLinkTarget';
 import { useSettings } from '@/lib/useSettings';
 import { sendGTMEvent } from '@next/third-parties/google';
 import { closeFullTextTimingSpan } from '@/lib/performance';
@@ -45,6 +46,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
   const [isRefsOpen, setIsRefsOpen] = useState(false);
   const [isDataOpen, setIsDataOpen] = useState(false);
   const { settings } = useSettings();
+  const externalLinkTarget = useExternalLinkTarget();
 
   const { hasCopied, onCopy, setValue, value } = useClipboard('');
 
@@ -131,7 +133,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
         ...(rank !== undefined && { rank }),
       });
       closeFullTextTimingSpan();
-      window.open(item.path, '_blank', 'noopener');
+      window.open(item.path, externalLinkTarget, 'noopener');
     }
   };
 
@@ -147,7 +149,7 @@ export const ItemResourceDropdowns = ({ doc, rank }: IItemResourceDropdownsProps
     const id = e.currentTarget.dataset['id'];
     const path = dataProductItems.find((item) => id === item.id)?.path;
     if (isBrowser() && path) {
-      window.open(path, '_blank', 'noopener');
+      window.open(path, externalLinkTarget, 'noopener');
     }
   };
 

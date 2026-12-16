@@ -45,6 +45,23 @@ export abstract class BasePage {
     return this.page.goto(this.buildUrl(params), options);
   }
 
+  get accountMenuButton(): Locator {
+    return this.page.getByRole('button', { name: 'Account' });
+  }
+
+  accountMenuItem(id: string): Locator {
+    return this.page.locator(`[data-id="${id}"]:visible`);
+  }
+
+  async openAccountMenu(): Promise<void> {
+    await this.accountMenuButton.first().click();
+  }
+
+  async clickAccountMenuItem(id: string): Promise<void> {
+    await this.openAccountMenu();
+    await this.accountMenuItem(id).first().click();
+  }
+
   async clearCookies(): Promise<void> {
     await this.context.clearCookies();
   }

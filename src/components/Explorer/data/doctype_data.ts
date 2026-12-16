@@ -21,8 +21,8 @@ import {
   SoftwareIcon,
   TalkIcon,
   TechReportIcon,
-} from '../icons/browser/doctype';
-import { IFacetDetail } from './types';
+} from '../../icons/browser/doctype';
+import { IFacetDetail } from '../types';
 
 export const doctypeSearchParamsMap: Record<string, string[]> = {
   '1/Article/Journal Article': ['article'],
