@@ -55,7 +55,7 @@ export interface IRecordParams {
   bibcode: string;
   comments: string;
   publication: string;
-  pubDate: string;
+  publicationDate: string;
   title: string;
   abstract: string;
   keywords: string[];
