@@ -6,6 +6,24 @@ const waitForSettledQuery = (page: Page, query: string) =>
     (url) => url.pathname === '/search' && url.searchParams.get('q') === query && url.searchParams.has('d'),
   );
 
+const LEGACY_CACHE_DB = 'keyval-store';
+
+const indexedDbNames = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name));
+
+const seedIndexedDb = (page: Page, name: string) =>
+  page.evaluate(
+    (dbName) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(dbName);
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+        request.onerror = () => reject(request.error);
+      }),
+    name,
+  );
+
 const documentUrlOf = (page: Page) =>
   page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).name);
 
@@ -66,6 +84,9 @@ test.describe('No caching across the anonymous/authenticated boundary', () => {
     await waitForSettledQuery(page, 'galaxy');
     await expect(searchResultsPage.resultRows).toHaveCount(10);
 
+    await seedIndexedDb(page, LEGACY_CACHE_DB);
+    expect(await indexedDbNames(page)).toContain(LEGACY_CACHE_DB);
+
     await searchResultsPage.clickAccountMenuItem('login');
     await expect(page).toHaveURL(/\/user\/account\/login\?next=/);
 
@@ -76,18 +97,20 @@ test.describe('No caching across the anonymous/authenticated boundary', () => {
     await waitForSettledQuery(page, 'galaxy');
     await expect(searchResultsPage.resultRows).toHaveCount(10);
 
-    let starRequests = 0;
-    page.on('request', (request) => {
-      const url = new URL(request.url());
-      if (url.pathname === '/v1/search/query' && url.searchParams.get('q') === 'star') {
-        starRequests += 1;
-      }
-    });
+    await expect.poll(() => indexedDbNames(page)).not.toContain(LEGACY_CACHE_DB);
+
+    const starRequest = page.waitForRequest(
+      (request) => {
+        const url = new URL(request.url());
+        return url.pathname === '/v1/search/query' && url.searchParams.get('q') === 'star';
+      },
+      { timeout: 10_000 },
+    );
 
     await searchResultsPage.search('star');
+
+    await starRequest;
     await waitForSettledQuery(page, 'star');
     await expect(searchResultsPage.resultRows).toHaveCount(10);
-
-    expect(starRequests).toBeGreaterThan(0);
   });
 });
