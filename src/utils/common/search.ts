@@ -5,7 +5,7 @@ import { isSolrSort, isString } from '@/utils/common/guards';
 import { APP_DEFAULTS } from '@/config';
 import { ParsedUrlQuery } from 'querystring';
 import { AppMode, SafeSearchUrlParams } from '@/types';
-import { SolrSort } from '@/api/models';
+import { solrDefaultSortDirection, SolrSort, SolrSortField } from '@/api/models';
 import { IADSApiSearchParams } from '@/api/search/types';
 import { logger } from '@/logger';
 import { appModeToDisciplineParam, normalizeDisciplineParam } from '@/utils/appMode';
@@ -184,6 +184,29 @@ const SECOND_ORDER_OPERATOR_RE = /^\s*[+-]?(trending|reviews|useful|similar)\s*\
  */
 export const getDefaultSortForQuery = (q: string, fallback: SolrSort[]): SolrSort[] =>
   SECOND_ORDER_OPERATOR_RE.test(q) ? normalizeSolrSort(['score desc']) : fallback;
+
+export type NewSearchOrigin = 'query' | 'author' | 'orcid';
+
+interface ResolveNewSearchSortParams {
+  q: string;
+  origin: NewSearchOrigin;
+  isAuthenticated: boolean;
+  preferredSortField: SolrSortField;
+}
+
+export const resolveNewSearchSort = ({
+  q,
+  origin,
+  isAuthenticated,
+  preferredSortField,
+}: ResolveNewSearchSortParams): SolrSort[] => {
+  const preferred = normalizeSolrSort([`${preferredSortField} ${solrDefaultSortDirection[preferredSortField]}`]);
+  const isLinkForAnonymous = origin !== 'query' && !isAuthenticated;
+  const fallback = isLinkForAnonymous
+    ? normalizeSolrSort([origin === 'orcid' ? 'date desc' : 'score desc'])
+    : preferred;
+  return getDefaultSortForQuery(q, fallback);
+};
 
 /**
  * Splits a string by a given delimiter or returns the array if the input is already an array.
