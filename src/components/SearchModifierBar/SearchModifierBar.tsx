@@ -2,6 +2,7 @@ import { Box, BoxProps, Button, Circle, Menu, MenuButton, MenuItem, MenuList, Te
 import { ChevronDownIcon } from '@chakra-ui/icons';
 import { useRouter } from 'next/router';
 import { omit } from 'ramda';
+import { useEffect, useState } from 'react';
 import { ADS_COMPAT_URL_PARAM, SEARCH_MODE_OPTIONS, SearchMode } from '@/utils/common/searchMode';
 import { useSearchMode } from '@/lib/useSearchMode';
 
@@ -13,10 +14,25 @@ interface SearchModifierBarProps extends BoxProps {
 
 export const SearchModifierBar = ({ onModeChange, onNavigate, isDisabled, ...boxProps }: SearchModifierBarProps) => {
   const router = useRouter();
-  const [storedMode, setStoredMode] = useSearchMode();
+  const [storedMode, setStoredMode, syncStoredMode] = useSearchMode();
   const urlAdsCompat = router.query[ADS_COMPAT_URL_PARAM] === '1';
-  const currentMode =
-    urlAdsCompat || storedMode === SearchMode.ADS_COMPAT ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT;
+
+  const [syncedUrlMode, setSyncedUrlMode] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (urlAdsCompat === syncedUrlMode) {
+      return;
+    }
+    setSyncedUrlMode(urlAdsCompat);
+    if (urlAdsCompat && storedMode !== SearchMode.ADS_COMPAT) {
+      syncStoredMode(SearchMode.ADS_COMPAT);
+    }
+  }, [urlAdsCompat, syncedUrlMode, storedMode, syncStoredMode]);
+
+  const isAdsCompat =
+    syncedUrlMode === null
+      ? urlAdsCompat || storedMode === SearchMode.ADS_COMPAT
+      : storedMode === SearchMode.ADS_COMPAT;
+  const currentMode = isAdsCompat ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT;
   const currentOption = SEARCH_MODE_OPTIONS.find((o) => o.mode === currentMode) ?? SEARCH_MODE_OPTIONS[0];
 
   const handleModeChange = (newMode: SearchMode) => {

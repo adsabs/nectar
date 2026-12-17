@@ -21,6 +21,7 @@ export interface IAppModeState {
 export interface IAppModeAction {
   setMode: (mode: AppMode) => void;
   setSearchMode: (mode: string) => void;
+  syncSearchModeFromUrl: (mode: string) => void;
   showModeNotice: () => void;
   dismissModeNotice: () => void;
   dismissModeNoticeSilently: () => void;
@@ -42,8 +43,10 @@ export const appModeSlice: StoreSlice<IAppModeState & IAppModeAction> = (set, ge
   forcedAstroFromMode: null,
   setMode: (mode) => {
     const update: Partial<IAppModeState> = { mode };
-    if (mode !== AppMode.ASTROPHYSICS && get().searchMode === SearchMode.ADS_COMPAT) {
-      update.searchMode = SearchMode.ALL_RELEVANT;
+    if (mode !== AppMode.ASTROPHYSICS) {
+      if (get().searchMode === SearchMode.ADS_COMPAT) {
+        update.searchMode = SearchMode.ALL_RELEVANT;
+      }
       writePrefsCookie({ searchMode: undefined });
     }
     set(update, false, 'mode/setMode');
@@ -53,6 +56,9 @@ export const appModeSlice: StoreSlice<IAppModeState & IAppModeAction> = (set, ge
   setSearchMode: (mode: string) => {
     set({ searchMode: mode }, false, 'mode/setSearchMode');
     writePrefsCookie({ searchMode: mode === SearchMode.ADS_COMPAT ? mode : undefined });
+  },
+  syncSearchModeFromUrl: (mode: string) => {
+    set({ searchMode: mode }, false, 'mode/syncSearchModeFromUrl');
   },
   showModeNotice: () => set({ modeNoticeVisible: true }, false, 'mode/showModeNotice'),
   dismissModeNotice: () => set({ modeNoticeVisible: false }, false, 'mode/dismissModeNotice'),

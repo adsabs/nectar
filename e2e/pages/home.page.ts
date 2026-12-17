@@ -20,4 +20,20 @@ export class HomePage extends BasePage {
     await this.searchInput.fill(query);
     await this.searchSubmit.click();
   }
+
+  get searchModeDropdown(): Locator {
+    return this.page.locator('[data-tour="search-mode-dropdown"]');
+  }
+
+  async selectSearchMode(name: RegExp): Promise<void> {
+    await this.searchModeDropdown.click();
+    await this.page.getByRole('menuitem').filter({ hasText: name }).click();
+  }
+
+  async searchAndSubmit(query: string): Promise<void> {
+    await this.searchInput.fill(query);
+    await this.page.keyboard.press('Escape');
+    await this.searchSubmit.click();
+    await this.page.waitForURL(/\/search/);
+  }
 }
