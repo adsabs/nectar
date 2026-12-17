@@ -58,10 +58,13 @@ enum API_STATUS {
 const log = logger.child({}, { msgPrefix: '[api] ' });
 
 const purgeLegacyKeyvalStore = () => {
-  if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+  if (typeof window === 'undefined') {
     return;
   }
   try {
+    if (typeof indexedDB === 'undefined') {
+      return;
+    }
     const request = indexedDB.deleteDatabase('keyval-store');
     request.onerror = () => log.debug('Failed to delete legacy keyval-store');
     request.onblocked = () => log.debug('Deleting legacy keyval-store was blocked');

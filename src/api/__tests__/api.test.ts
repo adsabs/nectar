@@ -408,8 +408,18 @@ describe('production client', () => {
 });
 
 describe('legacy keyval-store purge', () => {
+  const spyOnLoggerDebug = async () => {
+    const debug = vi.fn();
+    const { logger } = await import('@/logger');
+    const child = logger.child.bind(logger);
+    vi.spyOn(logger, 'child').mockImplementation((...args) => Object.assign(child(...args), { debug }));
+    return debug;
+  };
+
   afterEach(() => {
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(globalThis, 'indexedDB');
+    vi.restoreAllMocks();
     vi.resetModules();
   });
 
@@ -432,11 +442,44 @@ describe('legacy keyval-store purge', () => {
     });
     vi.stubGlobal('indexedDB', { deleteDatabase });
     vi.resetModules();
+    const debug = await spyOnLoggerDebug();
 
     const { default: freshApi } = await import('@/api/api');
 
     expect(deleteDatabase).toHaveBeenCalledOnce();
     expect(freshApi.request).toBeTypeOf('function');
+    expect(debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('keyval-store'));
+  });
+
+  test('an indexedDB getter that throws does not break the api module', async () => {
+    Object.defineProperty(globalThis, 'indexedDB', {
+      configurable: true,
+      get() {
+        throw new DOMException('Access denied', 'SecurityError');
+      },
+    });
+    vi.resetModules();
+    const debug = await spyOnLoggerDebug();
+
+    const { default: freshApi } = await import('@/api/api');
+
+    expect(freshApi.request).toBeTypeOf('function');
+    expect(debug).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('keyval-store'));
+  });
+
+  test('logs keyval-store delete errors and blocks at debug', async () => {
+    const request: { onerror?: () => void; onblocked?: () => void } = {};
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn(() => request) });
+    vi.resetModules();
+    const debug = await spyOnLoggerDebug();
+    await import('@/api/api');
+
+    expect(() => {
+      request.onerror?.();
+      request.onblocked?.();
+    }).not.toThrow();
+    expect(debug).toHaveBeenCalledTimes(2);
+    expect(debug.mock.calls.every(([msg]) => typeof msg === 'string' && msg.includes('keyval-store'))).toBe(true);
   });
 
   test('does not purge when window is undefined', async () => {
