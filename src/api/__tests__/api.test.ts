@@ -3,7 +3,7 @@ import { APP_STORAGE_KEY } from '@/store';
 import { createServerListenerMocks } from '@/test-utils';
 import { rest } from 'msw';
 import { map, path, pipe } from 'ramda';
-import { beforeEach, expect, Mock, test, TestContext, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, Mock, test, TestContext, vi } from 'vitest';
 import { IBootstrapPayload } from '@/api/user/types';
 import { ApiTargets } from '@/api/models';
 
@@ -358,4 +358,95 @@ test('duplicate requests are provided the same promise', async ({ server }: Test
 
   // all the requests shared the promise, so only a single flow actually went through
   expect(urls(onReq)).toStrictEqual([API_USER, '/test']);
+});
+
+describe('production client', () => {
+  const SEARCH_QUERY = '/search/query';
+  const searchRequest = (q = 'star') => api.request({ method: 'GET', url: SEARCH_QUERY, params: { q } });
+  const searchHits = (onReq: Mock) => urls(onReq).filter((url) => url.endsWith(SEARCH_QUERY));
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'production');
+    api.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('a search repeated after an identity change hits the network', async ({ server }: TestContext) => {
+    const { onRequest: onReq } = createServerListenerMocks(server);
+    server.use(rest.get(`*${SEARCH_QUERY}`, (_, res, ctx) => res(ctx.status(200), ctx.json({ response: {} }))));
+
+    api.setUserData({ ...mockUserData, access_token: 'anonymous-token' });
+    await searchRequest();
+
+    api.reset();
+    api.setUserData({ ...mockUserData, anonymous: false, username: 'user@ads', access_token: 'user-token' });
+    await searchRequest();
+
+    expect(searchHits(onReq)).toHaveLength(2);
+    expect(onReq.mock.calls.at(-1)[0].headers.get('authorization')).toBe('Bearer user-token');
+  });
+
+  test('a search that gets a 401 then a 200 on retry resolves', async ({ server }: TestContext) => {
+    const { onRequest: onReq } = createServerListenerMocks(server);
+    server.use(
+      rest.get(`*${SEARCH_QUERY}`, (_, res, ctx) => res.once(ctx.status(401), ctx.json({ error: 'Not Authorized' }))),
+      rest.get(`*${SEARCH_QUERY}`, (_, res, ctx) => res(ctx.status(200), ctx.json({ response: { ok: true } }))),
+      rest.get(`*${API_USER}`, (_, res, ctx) =>
+        res(ctx.status(200), ctx.json({ user: { ...mockUserData, access_token: 'refreshed' } })),
+      ),
+    );
+
+    api.setUserData(mockUserData);
+    const { data } = await searchRequest('galaxy');
+
+    expect(data).toEqual({ response: { ok: true } });
+    expect(urls(onReq)).toStrictEqual([SEARCH_QUERY, API_USER, SEARCH_QUERY]);
+  }, 5000);
+});
+
+describe('legacy keyval-store purge', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  test('deletes keyval-store once when the api module loads in the browser', async () => {
+    const deleteDatabase = vi.fn(() => ({}));
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+    vi.resetModules();
+
+    const { default: freshApi } = await import('@/api/api');
+    freshApi.reset();
+    freshApi.reset();
+
+    expect(deleteDatabase).toHaveBeenCalledOnce();
+    expect(deleteDatabase).toHaveBeenCalledWith('keyval-store');
+  });
+
+  test('a failing keyval-store purge does not break the api module', async () => {
+    const deleteDatabase = vi.fn(() => {
+      throw new Error('SecurityError');
+    });
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+    vi.resetModules();
+
+    const { default: freshApi } = await import('@/api/api');
+
+    expect(deleteDatabase).toHaveBeenCalledOnce();
+    expect(freshApi.request).toBeTypeOf('function');
+  });
+
+  test('does not purge when window is undefined', async () => {
+    const deleteDatabase = vi.fn(() => ({}));
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+    vi.stubGlobal('window', undefined);
+    vi.resetModules();
+
+    await import('@/api/api');
+
+    expect(deleteDatabase).not.toHaveBeenCalled();
+  });
 });
