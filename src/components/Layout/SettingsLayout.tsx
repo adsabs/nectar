@@ -1,16 +1,17 @@
-import { Flex, Heading, LayoutProps, Stack, Text } from '@chakra-ui/react';
+import { Flex, Heading, HStack, LayoutProps, Stack, Text } from '@chakra-ui/react';
 
 import Head from 'next/head';
 import { FC, ReactNode } from 'react';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { SuspendedAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { BRAND_NAME_FULL } from '@/config';
-import { SettingsSideNav } from '@/components/Settings';
+import { SettingsSaveStatus, SettingsSideNav } from '@/components/Settings';
 
 interface ISettingsLayoutProps {
   title: string;
   maxW?: LayoutProps['maxW'];
   headerAction?: ReactNode;
+  children: ReactNode;
 }
 
 export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, headerAction }) => {
@@ -21,13 +22,20 @@ export const SettingsLayout: FC<ISettingsLayoutProps> = ({ children, title, head
       </Head>
       <SettingsSideNav />
       <Stack direction="column" as="section" aria-labelledby="title" spacing={1} width="full">
-        <Flex justify="space-between" align="center">
+        <Flex
+          direction={{ base: 'column', md: 'row' }}
+          justify="space-between"
+          align={{ base: 'stretch', md: 'center' }}
+        >
           <Heading as="h2" fontSize="2xl" variant="abstract" id="settings-section-title">
             <Text as="span" fontSize="xl" id="title">
               {title}
             </Text>
           </Heading>
-          {headerAction}
+          <HStack spacing={4} justify="flex-end" mt={{ base: headerAction ? 2 : 0, md: 0 }}>
+            <SettingsSaveStatus />
+            {headerAction}
+          </HStack>
         </Flex>
         <ErrorBoundary fallbackRender={Fallback}>{children}</ErrorBoundary>
       </Stack>
