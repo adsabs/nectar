@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@/test-utils';
+import { act, fireEvent, render, waitFor } from '@/test-utils';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AbstractCitationModal } from './AbstractCitationModal';
 import { IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
@@ -33,6 +33,8 @@ const mocks = vi.hoisted(() => ({
   useSession: vi.fn(() => ({ isAuthenticated: false })),
   useCitationFormat: vi.fn(),
   useGetExportCitation: vi.fn<(params: IExportApiParams, options?: { enabled?: boolean }) => CitationQueryResult>(),
+  copyToClipboard: vi.fn<() => Promise<void>>(),
+  toast: vi.fn<(options: { title?: string; status?: string }) => void>(),
 }));
 
 vi.mock('@/lib/useSettings', () => ({ useSettings: mocks.useSettings }));
@@ -42,12 +44,20 @@ vi.mock('@/lib/useCitationFormat', () => ({ useCitationFormat: mocks.useCitation
 vi.mock('@/api/export/export', () => ({
   useGetExportCitation: mocks.useGetExportCitation,
 }));
+vi.mock('@/lib/clipboard', () => ({ copyToClipboard: mocks.copyToClipboard }));
+vi.mock('@chakra-ui/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@chakra-ui/react')>();
+  return { ...actual, useToast: () => mocks.toast };
+});
 
 const requestedFormats = (): string[] =>
   mocks.useGetExportCitation.mock.calls.map((call) => String(call[0]?.format ?? ''));
 
 describe('AbstractCitationModal', () => {
   beforeEach(() => {
+    mocks.copyToClipboard.mockReset();
+    mocks.copyToClipboard.mockResolvedValue(undefined);
+    mocks.toast.mockClear();
     mocks.useGetExportCitation.mockReset();
     mocks.useGetExportCitation.mockReturnValue({
       data: { export: '' },
@@ -58,7 +68,7 @@ describe('AbstractCitationModal', () => {
     mocks.useSettings.mockReturnValue({ settings: {} });
     mocks.useSession.mockReturnValue({ isAuthenticated: false });
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved(),
+      copyFormat: resolved(),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -71,7 +81,7 @@ describe('AbstractCitationModal', () => {
   describe('preselects the resolved default format (criterion 5)', () => {
     test('requests the resolved format when the modal opens', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -84,7 +94,7 @@ describe('AbstractCitationModal', () => {
 
     test('shows the resolved format in the format selector', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -96,7 +106,7 @@ describe('AbstractCitationModal', () => {
 
     test('requests bibtex when that is the resolved format', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+        copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -108,7 +118,7 @@ describe('AbstractCitationModal', () => {
 
     test('falls back to AGU when the resolved format is not one the modal can show', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'apsj', name: 'APS Journals', isInModal: false }),
+        copyFormat: resolved({ id: 'apsj', name: 'APS Journals', isInModal: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -160,7 +170,7 @@ describe('AbstractCitationModal', () => {
 
     test('links "More export options" to the resolved format, not a hardcoded default (criterion 8)', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
+        copyFormat: resolved({ id: 'ris', name: 'RIS', asHtml: false }),
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -174,7 +184,7 @@ describe('AbstractCitationModal', () => {
 
   test('includes custom bibtex params when the resolved format is bibtex', async () => {
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+      copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -209,7 +219,7 @@ describe('AbstractCitationModal', () => {
 
   test('passes an empty keyformat through when bibtex settings are unset', async () => {
     mocks.useCitationFormat.mockReturnValue({
-      format: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
+      copyFormat: resolved({ id: 'bibtex', name: 'BibTeX', asHtml: false }),
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -282,5 +292,112 @@ describe('AbstractCitationModal', () => {
     const { getByRole } = render(<AbstractCitationModal isOpen onClose={vi.fn()} bibcode="2020ApJ...123..456A" />);
 
     expect(getByRole('link', { name: /copy citation settings/i })).toHaveAttribute('href', '/user/settings/export');
+  });
+
+  describe('copying dismisses the modal', () => {
+    const COPY = 'copy to clipboard';
+
+    const settle = async (): Promise<void> => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    };
+
+    test('closes once the write resolves', async () => {
+      const onClose = vi.fn();
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(mocks.copyToClipboard).toHaveBeenCalledTimes(1);
+    });
+
+    test('stays open when the write is refused, so the failure stays on screen', async () => {
+      mocks.copyToClipboard.mockRejectedValue(new Error('NotAllowedError'));
+      const onClose = vi.fn();
+      const { getByRole, user, findByRole } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+      await settle();
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(await findByRole('status')).toHaveTextContent('Copy failed');
+    });
+
+    test('does not close before the write resolves', async () => {
+      let release!: () => void;
+      mocks.copyToClipboard.mockReturnValue(
+        new Promise<void>((resolve) => {
+          release = () => resolve();
+        }),
+      );
+      const onClose = vi.fn();
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={onClose} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      expect(onClose).not.toHaveBeenCalled();
+
+      release();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    });
+  });
+
+  describe('copying announces itself, since the modal is gone', () => {
+    const COPY = 'copy to clipboard';
+
+    const toastTitles = (): string[] => mocks.toast.mock.calls.map((call) => String(call[0]?.title ?? ''));
+
+    const settleCopy = async (): Promise<void> => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    };
+
+    test('raises a success toast naming the format', async () => {
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={vi.fn()} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      await waitFor(() => expect(toastTitles()).toContain('Copied AGU citation to clipboard.'));
+      expect(mocks.toast.mock.calls[0][0].status).toBe('success');
+    });
+
+    test('names the format the reader picked, not the resolved default', async () => {
+      const { getByRole, findByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={vi.fn()} bibcode="2020ApJ...123..456A" />,
+      );
+
+      const selector = await findByRole('combobox', { name: 'Format' });
+      selector.focus();
+      await user.type(selector, '{arrowdown}{enter}');
+
+      await user.click(getByRole('button', { name: COPY }));
+
+      await waitFor(() => expect(toastTitles()).toContain('Copied RIS citation to clipboard.'));
+      expect(toastTitles()).not.toContain('Copied AGU citation to clipboard.');
+    });
+
+    test('raises no success toast when the write is refused', async () => {
+      mocks.copyToClipboard.mockRejectedValue(new Error('NotAllowedError'));
+      const { getByRole, user } = render(
+        <AbstractCitationModal isOpen onClose={vi.fn()} bibcode="2020ApJ...123..456A" />,
+      );
+
+      await user.click(getByRole('button', { name: COPY }));
+      await settleCopy();
+
+      expect(mocks.toast).not.toHaveBeenCalled();
+    });
   });
 });
