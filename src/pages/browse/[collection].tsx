@@ -98,7 +98,7 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
             (t) => !explorerCollections.doctype.ignoreFacetKeys.includes(t.val as string),
           )
         : collection === 'bibgroup'
-        ? data?.bibgroup_facet.buckets
+        ? data?.bibgroup_facet.buckets.filter((t) => Object.hasOwn(bibgroupDetails, t.val as string))
         : data?.data_facet.buckets.filter((t) => explorerCollections.data.filterFacetKeys.includes(t.val as string))) ??
       []
     );
