@@ -7,6 +7,15 @@ export abstract class BasePage {
 
   protected abstract readonly path: string;
 
+  get disciplineSelector(): Locator {
+    return this.page.locator('#theme-selector');
+  }
+
+  async chooseDiscipline(label: string): Promise<void> {
+    await this.disciplineSelector.click();
+    await this.page.getByText(label, { exact: true }).click();
+  }
+
   protected async mergeExtraHeaders(headers: Record<string, string>): Promise<void> {
     const extraHeaders = headersByPage.get(this.page) ?? {};
     Object.assign(extraHeaders, headers);
