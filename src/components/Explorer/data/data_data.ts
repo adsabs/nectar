@@ -10,8 +10,8 @@ import {
   HeliophysicsIcon,
   OceanIcon,
   SoftwareIcon,
-} from '../icons/browser/data';
-import { IFacetDetail } from './types';
+} from '../../icons/browser/data';
+import { IFacetDetail } from '../types';
 
 export const dataDetails: Record<string, IFacetDetail> = {
   SIMBAD: { facetKey: 'SIMBAD', title: 'SIMBAD Astronomical Database', icon: AstroDataIcon },

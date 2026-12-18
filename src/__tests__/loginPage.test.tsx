@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { rest } from 'msw';
-import { beforeEach, describe, expect, test, TestContext, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, TestContext, vi } from 'vitest';
 import { render } from '@/test-utils';
 import type { ILoginResponse } from '@/pages/api/auth/login';
 import Login from '@/pages/user/account/login';
@@ -29,6 +29,15 @@ const submitCredentials = async () => {
   await user.click(screen.getByTestId('login-submit'));
 };
 
+const originalLocation = window.location;
+
+const stubLocation = () => {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { ...originalLocation, origin: 'http://localhost', assign: vi.fn() },
+  });
+};
+
 const flushMutation = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -39,6 +48,10 @@ describe('Login page', () => {
     vi.clearAllMocks();
     mockPush.mockResolvedValue(true);
     delete mockQuery.next;
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
   });
 
   test('keeps the submit button loading and hides Register while the reload is pending', async ({
@@ -57,11 +70,12 @@ describe('Login page', () => {
   test('keeps the submit button loading and hides Register while the next redirect is pending', async ({
     server,
   }: TestContext) => {
+    stubLocation();
     mockQuery.next = encodeURIComponent('/user/libraries');
     respondWith(server, { success: true });
     await submitCredentials();
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/user/libraries'));
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('http://localhost/user/libraries'));
     await flushMutation();
 
     expect(mockReload).not.toHaveBeenCalled();

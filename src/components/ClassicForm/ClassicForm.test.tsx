@@ -48,7 +48,7 @@ describe('ClassicForm', () => {
     expect(arg.search).not.toContain('general');
   });
 
-  test('does not force ADS Compatibility mode on submit', async () => {
+  test('does not force ADS compatibility mode on submit', async () => {
     const { user } = render(<ClassicForm ssrError="" />, {
       initialStore: { mode: AppMode.ASTROPHYSICS },
     });

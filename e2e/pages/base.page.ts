@@ -1,4 +1,4 @@
-import { Page, BrowserContext, Response } from '@playwright/test';
+import { Page, BrowserContext, Locator, Response } from '@playwright/test';
 
 const headersByPage = new WeakMap<Page, Record<string, string>>();
 
@@ -6,6 +6,15 @@ export abstract class BasePage {
   constructor(protected readonly page: Page, protected readonly context: BrowserContext, readonly baseUrl: string) {}
 
   protected abstract readonly path: string;
+
+  get disciplineSelector(): Locator {
+    return this.page.locator('#theme-selector');
+  }
+
+  async chooseDiscipline(label: string): Promise<void> {
+    await this.disciplineSelector.click();
+    await this.page.getByText(label, { exact: true }).click();
+  }
 
   protected async mergeExtraHeaders(headers: Record<string, string>): Promise<void> {
     const extraHeaders = headersByPage.get(this.page) ?? {};
@@ -34,6 +43,23 @@ export abstract class BasePage {
     options?: { waitUntil?: 'load' | 'commit' | 'networkidle' },
   ): Promise<Response | null> {
     return this.page.goto(this.buildUrl(params), options);
+  }
+
+  get accountMenuButton(): Locator {
+    return this.page.getByRole('button', { name: 'Account' });
+  }
+
+  accountMenuItem(id: string): Locator {
+    return this.page.locator(`[data-id="${id}"]:visible`);
+  }
+
+  async openAccountMenu(): Promise<void> {
+    await this.accountMenuButton.first().click();
+  }
+
+  async clickAccountMenuItem(id: string): Promise<void> {
+    await this.openAccountMenu();
+    await this.accountMenuItem(id).first().click();
   }
 
   async clearCookies(): Promise<void> {
