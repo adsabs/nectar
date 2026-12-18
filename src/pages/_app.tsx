@@ -9,6 +9,7 @@ import { DehydratedState } from '@tanstack/react-query';
 import '../styles/styles.css';
 import '../styles/page-loader.css';
 import 'shepherd.js/dist/css/shepherd.css';
+import '@fortawesome/fontawesome-svg-core/styles.css';
 import { logger } from '@/logger';
 import { sendGTMEvent } from '@next/third-parties/google';
 import Head from 'next/head';
@@ -20,6 +21,7 @@ import { useIsClient } from '@/lib/useIsClient';
 import { Providers } from '@/providers';
 import { UserSync } from '@/components/UserSync/UserSync';
 import { LegacyHashRedirect } from '@/components/LegacyHashRedirect/LegacyHashRedirect';
+import { ExternalLinkTarget } from '@/components/ExternalLinkTarget/ExternalLinkTarget';
 
 if (process.env.NEXT_PUBLIC_API_MOCKING === 'enabled' && process.env.NODE_ENV !== 'production') {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -68,6 +70,7 @@ function NectarApp({ Component, pageProps }: AppProps): ReactElement {
       <LegacyHashRedirect />
       <Providers pageProps={pageProps as AppPageProps}>
         <AppModeRouter />
+        <ExternalLinkTarget />
         <TopProgressBar />
         <UserSync />
         <Layout>

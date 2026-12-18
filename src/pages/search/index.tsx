@@ -46,6 +46,7 @@ import { APP_DEFAULTS, BRAND_NAME_FULL } from '@/config';
 import { HideOnPrint } from '@/components/HideOnPrint';
 import { SearchBar } from '@/components/SearchBar';
 import { NumFound } from '@/components/NumFound';
+import { CompatModeBadge } from '@/components/CompatModeBadge';
 import { FacetFilters } from '@/components/SearchFacet/FacetFilters';
 import { ItemsSkeleton, ListActions, Pagination, SimpleResultList } from '@/components/ResultList';
 import { AddToRemoveFromLibraryModal } from '@/components/Libraries';
@@ -167,15 +168,15 @@ const SearchPage: NextPage = () => {
   // parse the query params from the URL, this should match what the server parsed
   const parsedParams = parseQueryFromUrl(router.asPath);
 
-  const [searchMode, setSearchMode] = useSearchMode();
+  const [searchMode, , syncSearchModeFromUrl] = useSearchMode();
 
   // Sync searchMode from URL ads_compat param — '1' means ADS_COMPAT, absent means skip.
   const urlAdsCompat = (parsedParams as Record<string, unknown>)[ADS_COMPAT_URL_PARAM] as string | undefined;
   useEffect(() => {
     if (urlAdsCompat !== undefined) {
-      setSearchMode(urlAdsCompat === '1' ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT);
+      syncSearchModeFromUrl(urlAdsCompat === '1' ? SearchMode.ADS_COMPAT : SearchMode.ALL_RELEVANT);
     }
-  }, [urlAdsCompat, setSearchMode]);
+  }, [urlAdsCompat, syncSearchModeFromUrl]);
 
   const hasSortParam = useMemo(() => {
     const queryString = router.asPath.split('?')[1];
@@ -380,7 +381,10 @@ const SearchPage: NextPage = () => {
           <form method="get" action="/search" onSubmit={handleOnSubmit}>
             <Flex direction="column" width="full">
               <SearchBar isLoading={loading} showBackLinkAs="new_search" />
-              <NumFound count={data?.response?.numFound} isLoading={loading} />
+              <Flex align="center" wrap="wrap" gap={2}>
+                <NumFound count={data?.response?.numFound} isLoading={loading} />
+                <CompatModeBadge isCompatMode={urlAdsCompat === '1'} ml="auto" />
+              </Flex>
             </Flex>
             <FacetFilters mt="2" />
           </form>

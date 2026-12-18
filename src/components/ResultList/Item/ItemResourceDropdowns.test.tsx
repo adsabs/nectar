@@ -1,8 +1,8 @@
 import { render, waitFor } from '@/test-utils';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ItemResourceDropdowns } from './ItemResourceDropdowns';
 import { IDocsEntity } from '@/api/search/types';
-import { IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
+import { ExternalLinkAction, IADSApiUserDataResponse, JournalFormatName } from '@/api/user/types';
 import { ExportApiJournalFormat } from '@/api/export/types';
 
 const mocks = vi.hoisted(() => ({
@@ -54,6 +54,7 @@ describe('ItemResourceDropdowns', () => {
     mocks.useGetExportCitation.mockReturnValue({ data: undefined });
     mocks.useSettings.mockReturnValue({ settings: {} });
     mocks.copyMenuItem.mockClear();
+    mocks.useCitationFormat.mockClear();
     mocks.useCitationFormat.mockReturnValue({
       format: { id: 'agu', name: 'AGU', asHtml: true, isInModal: true },
       isReady: true,
@@ -64,15 +65,13 @@ describe('ItemResourceDropdowns', () => {
   test('does not fetch citation on mount', () => {
     render(<ItemResourceDropdowns doc={makeDoc()} />);
 
-    // The hook should be called with enabled: false on initial render
-    // because isShareOpen starts as false
-    expect(mocks.useGetExportCitation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        format: 'agu',
-        bibcode: ['2020ApJ...123..456A'],
-      }),
-      expect.objectContaining({ enabled: false }),
-    );
+    expect(mocks.useGetExportCitation).not.toHaveBeenCalled();
+  });
+
+  test('a closed row holds no citation-format subscription either', () => {
+    render(<ItemResourceDropdowns doc={makeDoc()} />);
+
+    expect(mocks.useCitationFormat).not.toHaveBeenCalled();
   });
 
   test('fetches citation when share menu is opened', async () => {
@@ -258,6 +257,104 @@ describe('ItemResourceDropdowns', () => {
       const props = mocks.copyMenuItem.mock.calls.at(-1)?.[0] as { isDisabled?: boolean; text?: string };
       expect(props.text).toBe('Author, A. (2020).');
       expect(props.isDisabled).toBe(false);
+    });
+  });
+
+  describe('external resource links follow the tab preference (criterion 4)', () => {
+    const docWithLinks = makeDoc({
+      esources: ['PUB_PDF', 'EPRINT_PDF'],
+      property: ['ESOURCE'],
+      data: ['SIMBAD:5'],
+    });
+
+    beforeEach(() => {
+      vi.spyOn(window, 'open').mockReturnValue(null);
+    });
+
+    afterEach(() => {
+      vi.mocked(window.open).mockRestore();
+    });
+
+    const withExternalLinkAction = (externalLinkAction: ExternalLinkAction) => {
+      mocks.useSettings.mockReturnValue({ settings: { externalLinkAction } });
+    };
+
+    const targetCases = [
+      { action: ExternalLinkAction.OpenCurrentTab, expected: '_self' },
+      { action: ExternalLinkAction.OpenNewTab, expected: '_blank' },
+      { action: ExternalLinkAction.Auto, expected: '_blank' },
+    ];
+
+    test.each(targetCases)(
+      'opens a full text source with target $expected for $action',
+      async ({ action, expected }) => {
+        withExternalLinkAction(action);
+        const { user, getByRole, findAllByRole } = render(<ItemResourceDropdowns doc={docWithLinks} />);
+
+        await user.click(getByRole('button', { name: 'Full text sources' }));
+        const items = await findAllByRole('menuitem');
+        await user.click(items[0]);
+
+        expect(window.open).toHaveBeenCalledTimes(1);
+        const [url, target, features] = vi.mocked(window.open).mock.calls[0];
+        expect(url).toBeTruthy();
+        expect(target).toBe(expected);
+        expect(features).toBe('noopener');
+      },
+    );
+
+    test.each(targetCases)('opens a data product with target $expected for $action', async ({ action, expected }) => {
+      withExternalLinkAction(action);
+      const { user, getByRole, findAllByRole } = render(<ItemResourceDropdowns doc={docWithLinks} />);
+
+      await user.click(getByRole('button', { name: 'Linked data products' }));
+      const items = await findAllByRole('menuitem');
+      await user.click(items[0]);
+
+      expect(window.open).toHaveBeenCalledTimes(1);
+      const [url, target, features] = vi.mocked(window.open).mock.calls[0];
+      expect(url).toBeTruthy();
+      expect(target).toBe(expected);
+      expect(features).toBe('noopener');
+    });
+  });
+
+  describe('closed menus contribute no item DOM (criterion 1)', () => {
+    const docWithEverything = makeDoc({
+      esources: ['PUB_PDF', 'EPRINT_PDF'],
+      property: ['ESOURCE', 'DATA'],
+      data: ['CDS:2', 'SIMBAD:5'],
+      reference_count: 5,
+      citation_count: 10,
+    });
+
+    const MENU_BUTTON_LABELS = [
+      'Full text sources',
+      'References and citations',
+      'Linked data products',
+      'share options',
+    ];
+
+    test('renders no menu items while every menu is closed', () => {
+      const { getByLabelText } = render(<ItemResourceDropdowns doc={docWithEverything} />);
+
+      for (const label of MENU_BUTTON_LABELS) {
+        expect(getByLabelText(label)).toBeInTheDocument();
+      }
+
+      expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
+    });
+
+    test('populates menu items only once a menu is opened', async () => {
+      const { user, getByLabelText } = render(<ItemResourceDropdowns doc={docWithEverything} />);
+
+      expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
+
+      await user.click(getByLabelText('Full text sources'));
+
+      await waitFor(() => {
+        expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0);
+      });
     });
   });
 

@@ -1,8 +1,8 @@
 import { useGetSearchFacetJSON } from '@/api/search/search';
-import { bibgroupDetails } from '@/components/Explorer/bibgroup_data';
-import { explorerCollections } from '@/components/Explorer/data';
-import { dataDetails } from '@/components/Explorer/data_data';
-import { doctypeDetails } from '@/components/Explorer/doctype_data';
+import { bibgroupDetails } from '@/components/Explorer/data/bibgroup_data';
+import { databases, explorerCollections } from '@/components/Explorer/data/data';
+import { dataDetails } from '@/components/Explorer/data/data_data';
+import { doctypeDetails } from '@/components/Explorer/data/doctype_data';
 import { allRecordsQuery, searchFacetDefaultParams } from '@/components/Explorer/helpers';
 import { ExplorerCollectionID, IExplorerCollection, isExplorerCollection } from '@/components/Explorer/types';
 import { CustomInfoMessage } from '@/components/Feedbacks';
@@ -28,6 +28,7 @@ import {
   InputGroup,
   InputRightElement,
   IconButton,
+  SimpleGrid,
 } from '@chakra-ui/react';
 import { GetServerSideProps, NextPage } from 'next';
 import Head from 'next/head';
@@ -38,10 +39,15 @@ import { useDebounce } from '@/lib/useDebounce';
 import { ControlledPaginationControls } from '@/components/Pagination/ControlledPaginationControls';
 import { NumPerPageType } from '@/types';
 import { composeNextGSSP } from '@/ssr-utils';
+import { RadioCard } from '@/components/Explorer/RadioCard';
 
 interface ICollectionPageProps {
   collection: Exclude<ExplorerCollectionID, 'database'>;
 }
+
+const databaseFacetIds = ['astronomy', 'physics', 'earthscience', 'general'];
+
+const databaseFacets = databaseFacetIds.map((id) => databases[id]);
 
 const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
   const router = useRouter();
@@ -54,17 +60,27 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
 
   const [searchTerm, setSearchTerm] = useState<string>('');
 
+  const [selectedDatabase, setSelectedDatabase] = useState<string>(null);
+
+  const [selectedSecondaryDatabase, setSelectedSecondaryDatabase] = useState<string>(null);
+
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   const searchParams = useMemo(() => {
     const { facetSearchParams } = explorerCollections[collection];
     return {
       ...allRecordsQuery,
+      ...(selectedDatabase !== null && {
+        q: `collection: ${selectedDatabase}`,
+      }),
+      ...(selectedSecondaryDatabase !== null && {
+        q: `collection: ${selectedSecondaryDatabase}`,
+      }),
       filter: [] as string[],
       field: facetSearchParams.field,
       ['json.facet']: getSearchFacetParams({ ...searchFacetDefaultParams, ...facetSearchParams }),
     };
-  }, [collection]);
+  }, [collection, selectedDatabase, selectedSecondaryDatabase]);
 
   // fetch collection (facet) data
   const { data, isError, isLoading, error } = useGetSearchFacetJSON(searchParams);
@@ -99,8 +115,9 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
     return collectionData.filter((d) => {
       const facetKey = getFacetValue(d.val as string).toLowerCase();
       const search = debouncedSearchTerm.toLowerCase();
-      const desc = facetDetails[d.val as string]?.title?.toLowerCase();
-      return facetKey.includes(search) || desc?.includes(search);
+      const title = facetDetails[d.val as string]?.title?.toLowerCase();
+      const desc = facetDetails[d.val as string]?.desc?.toLowerCase();
+      return facetKey.includes(search) || title?.includes(search) || desc?.includes(search);
     });
   }, [collectionData, debouncedSearchTerm, facetDetails]);
 
@@ -111,7 +128,7 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
 
   useEffect(() => {
     setPageIndex(0);
-  }, [debouncedSearchTerm]);
+  }, [debouncedSearchTerm, selectedDatabase, selectedSecondaryDatabase]);
 
   const onChangePageIndex = (newPageIndex: number) => {
     setPageIndex(newPageIndex);
@@ -127,8 +144,37 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
   };
 
   const handleSelectFacet = (collection: IExplorerCollection['id'], facet: string) => {
-    router.push({ pathname: '/browse', query: { collection: collection, facet: facet } });
+    const database = selectedSecondaryDatabase
+      ? [selectedDatabase, selectedSecondaryDatabase]
+      : selectedDatabase
+      ? [selectedDatabase]
+      : null;
+    router.push({
+      pathname: '/browse',
+      query: database ? { collection: collection, facet: facet, database } : { collection: collection, facet: facet },
+    });
   };
+
+  const handleSelectDatabase = (value: string) => {
+    if (selectedDatabase === value) {
+      setSelectedDatabase(null);
+    } else {
+      setSelectedDatabase(value);
+    }
+  };
+
+  const handleSelectSecondaryDatabase = (value: string) => {
+    if (selectedSecondaryDatabase === value) {
+      setSelectedSecondaryDatabase(null);
+    } else {
+      setSelectedSecondaryDatabase(value);
+    }
+  };
+
+  // clear secondry database selection when primary database changes
+  useEffect(() => {
+    setSelectedSecondaryDatabase(null);
+  }, [selectedDatabase]);
 
   return (
     <Container maxW="container.xl" my={4} minH="container.sm">
@@ -159,7 +205,38 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
             />
           </InputRightElement>
         </InputGroup>
-        <Flex as="section" gap={4} width="full" flexWrap="wrap">
+        <Heading as="h3" size="md">
+          Limit to Collection:
+        </Heading>
+        <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={{ base: 2, md: 3 }}>
+          {Object.values(databaseFacets).map((db) => (
+            <RadioCard
+              key={db.id}
+              facet={db}
+              onSelect={handleSelectDatabase}
+              selected={selectedDatabase === db.facetKey}
+              useBackgroundImage
+            />
+          ))}
+        </SimpleGrid>
+        {selectedDatabase && databases[selectedDatabase]?.subset.length > 0 && (
+          <Flex flexWrap="wrap" gap={4} alignItems="center">
+            <Text fontSize="md" fontWeight="medium">
+              {`${databases[selectedDatabase].label} > `}
+            </Text>
+            {databases[selectedDatabase].subset.map((subdb) => (
+              <RadioCard
+                key={databases[subdb].id}
+                facet={databases[subdb]}
+                onSelect={handleSelectSecondaryDatabase}
+                selected={selectedSecondaryDatabase === databases[subdb].facetKey}
+                useBackgroundImage={false}
+                size="md"
+              />
+            ))}
+          </Flex>
+        )}
+        <Flex as="section" gap={4} width="full" flexWrap="wrap" mt={6}>
           {isLoading ? (
             <LoadingSkeleton />
           ) : isError ? (
@@ -247,8 +324,8 @@ const CollectionPage: NextPage<ICollectionPageProps> = ({ collection }) => {
 
 const LoadingSkeleton = () => (
   <>
-    {[...Array(12)].map((_, index) => (
-      <Skeleton key={`skeleton-${index}`} minW={270} maxW={270} minH={100} flex={1} />
+    {[...Array(24)].map((_, index) => (
+      <Skeleton key={`skeleton-${index}`} minW={280} minH={100} flex={1} />
     ))}
   </>
 );

@@ -258,8 +258,6 @@ const absCanonicalize = (viewPathResolver: ViewPathResolver): IncomingGSSP => {
         };
       }
 
-      // Only edge-cache confirmed found records.
-      ctx.res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
       addOutcomeBreadcrumb({ requestedId, viewPath, outcome: 'found', statusCode: 200, bibcode: initialDoc.bibcode });
       return {
         props: {
