@@ -70,16 +70,14 @@ const Login: NextPage = () => {
             const target = new URL(stripNotifyParam(decodedNext), window.location.origin);
             if (decodedNext.startsWith('/') && target.origin === window.location.origin) {
               window.location.assign(target.href);
-              return undefined;
+              return data;
             }
           } catch {
             // invalid URL encoding, fall through to reload
           }
         }
         reload();
-
-        // the returned data is not being used
-        return undefined;
+        return data;
       });
     },
     {
