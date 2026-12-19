@@ -73,7 +73,7 @@ import { SearchErrorAlert } from '@/components/SolrErrorAlert/SolrErrorAlert';
 import { useSettings } from '@/lib/useSettings';
 import { useSearchMode } from '@/lib/useSearchMode';
 import { getResultsSteps } from '@/components/NavBar';
-import { useShepherd } from 'react-shepherd';
+import { useShepherd } from '@/lib/shepherd';
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { handleBoundaryError } from '@/lib/errorHandler';
