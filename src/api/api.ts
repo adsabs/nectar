@@ -112,12 +112,7 @@ class Api {
 
   private async init() {
     this.service.interceptors.response.use(identity, (error: AxiosError & { canRefresh: boolean }) => {
-      // Use global error handler (skip Sentry as React Query will handle it)
-      handleAPIError(error, error.config?.url, {
-        skipSentry: true, // Prevent duplicate Sentry reports from React Query
-        method: error.config?.method,
-        data: error.config?.data,
-      });
+      handleAPIError(error, error.config?.url, { method: error.config?.method });
 
       if (this.udInvalidated) {
         return Promise.reject(error);
