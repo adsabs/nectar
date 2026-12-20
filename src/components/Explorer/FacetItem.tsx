@@ -155,7 +155,7 @@ export const FacetItem = ({
               </Text>
             </h2>
             <Text fontWeight="semibold">{facetDetails[facetKey]?.title}</Text>
-            <Text fontSize="sm" width="30%" my={2}>
+            <Text fontSize="sm" width="30%" my={2} backgroundColor="blackAlpha.500">
               {facetDetails[facetKey]?.desc}
             </Text>
           </Box>
