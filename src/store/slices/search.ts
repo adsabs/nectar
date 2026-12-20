@@ -4,6 +4,7 @@ import { NumPerPageType } from '@/types';
 import { mergeRight } from 'ramda';
 import { isNumPerPageType } from '@/utils/common/guards';
 import { IADSApiSearchParams } from '@/api/search/types';
+import { writePrefsCookie } from '@/utils/common/prefs-cookie';
 
 export type SearchStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 
@@ -75,12 +76,11 @@ export const searchSlice: StoreSlice<ISearchState & ISearchAction> = (set) => ({
   clearQueryFlag: false,
   searchStatus: 'idle' as SearchStatus,
 
-  setNumPerPage: (numPerPage: NumPerPageType) =>
-    set(
-      () => ({ numPerPage: isNumPerPageType(numPerPage) ? numPerPage : APP_DEFAULTS.RESULT_PER_PAGE }),
-      false,
-      'search/setNumPerPage',
-    ),
+  setNumPerPage: (numPerPage: NumPerPageType) => {
+    const validNumPerPage = isNumPerPageType(numPerPage) ? numPerPage : APP_DEFAULTS.RESULT_PER_PAGE;
+    set(() => ({ numPerPage: validNumPerPage }), false, 'search/setNumPerPage');
+    writePrefsCookie({ numPerPage: validNumPerPage });
+  },
 
   setQuery: (query: IADSApiSearchParams) => set(() => ({ query })),
 
