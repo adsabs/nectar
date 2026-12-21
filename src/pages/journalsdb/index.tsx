@@ -1,4 +1,4 @@
-import { useGetISSN, useGetJournal, useGetJournalSummary } from '@/api/journals/journals';
+import { useGetISSN, useGetJournal } from '@/api/journals/journals';
 import { IADSApiJournal } from '@/api/journals/types';
 import { SimpleLink } from '@/components/SimpleLink';
 import { useDebounce } from '@/lib/useDebounce';
@@ -6,7 +6,6 @@ import { makeSearchParams } from '@/utils/common/search';
 import { ArrowUpDownIcon, TriangleDownIcon, TriangleUpIcon } from '@chakra-ui/icons';
 import {
   Box,
-  Button,
   CloseButton,
   Container,
   FormControl,
@@ -44,7 +43,7 @@ const AbstractPage: NextPage = () => {
         <title>Journals Database</title>
       </Head>
       <Container maxW="container.lg" my={4} minH="container.sm">
-        <Heading as="h1">Journals Database</Heading>
+        <Heading as="h2">Journals Database</Heading>
         <Text my={4}>
           Search here for a journal, book or conference proceeding to see if it is indexed in SciX. Enter a full or
           partial title for a Journal Search or an ISSN for an ISSN search to get information about the content
@@ -70,8 +69,6 @@ const AbstractPage: NextPage = () => {
 
 const JournalSearch = () => {
   const router = useRouter();
-
-  const bibstem = router.query.bibstem?.[0] || null;
 
   const [term, setTerm] = useState('');
 
@@ -112,8 +109,7 @@ const JournalSearch = () => {
       </InputGroup>
       <Box as="section" mt={4}>
         {isFetching && <Spinner />}
-        {bibstem && <JournalSummary bibstem={bibstem} />}
-        {!bibstem && !isFetching && data && (
+        {!isFetching && data && (
           <>
             <Text size="sm" my={4}>
               <strong>{data.journal.length}</strong> results
@@ -213,14 +209,9 @@ const JournalSearch = () => {
                             )}
                           </Td>
                           <Td>
-                            <Button
-                              variant="link"
-                              onClick={() => router.push(`/journalsdb/${bibstem}`)}
-                              fontWeight="medium"
-                              _hover={{ textDecoration: 'none' }}
-                            >
+                            <SimpleLink href={`${router.basePath}/journalsdb/${bibstem}`} newTab>
                               {name}
-                            </Button>
+                            </SimpleLink>
                           </Td>
                         </Tr>
                       );
@@ -236,36 +227,10 @@ const JournalSearch = () => {
   );
 };
 
-const JournalSummary = ({ bibstem }: { bibstem: string }) => {
-  const { data, isFetching } = useGetJournalSummary({ bibstem });
-
-  const summary = useMemo(() => {
-    if (data) {
-      return JSON.stringify(data.browse, null, 2);
-    }
-  }, [data]);
-
-  return (
-    <>
-      <Box as="section" mt={4}>
-        {isFetching && <Spinner />}
-        {!isFetching && summary && (
-          <>
-            <Text fontSize="2xl" my={2}>
-              <strong>{data.browse.classic_bibstem}</strong> {data.browse.canonical_name}
-            </Text>
-            <pre>{summary}</pre>
-          </>
-        )}
-      </Box>
-    </>
-  );
-};
-
 const IssnSearch = () => {
-  const [term, setTerm] = useState('');
+  const router = useRouter();
 
-  const [bibstem, setBibstem] = useState<string>(null);
+  const [term, setTerm] = useState('');
 
   const { data, isFetching, error } = useGetISSN(
     { issn: term.trim() },
@@ -286,25 +251,24 @@ const IssnSearch = () => {
       </InputGroup>
       <Box as="section" mt={4}>
         {isFetching && <Spinner />}
-        {!bibstem && !isFetching && !error && data?.issn && (
+        {!isFetching && !error && data?.issn && (
           <>
             <Text fontSize="2xl" my={2} fontWeight="bold">
               ISSN: {data.issn.ISSN}
             </Text>
             <pre>{JSON.stringify(data.issn, null, 2)}</pre>
-            <Button variant="link" onClick={() => setBibstem(data.issn.bibstem)}>
+            <SimpleLink href={`${router.basePath}/journalsdb/${data.issn.bibstem}`} newTab>
               View {data.issn.bibstem} details
-            </Button>
+            </SimpleLink>
           </>
         )}
-        {!bibstem && !isFetching && !error && data && !data.issn && (
+        {!isFetching && !error && data && !data.issn && (
           <>
             <Text fontSize="2xl" my={2} fontWeight="bold">
               Unknown ISSN
             </Text>
           </>
         )}
-        {bibstem && <JournalSummary bibstem={bibstem} onClose={() => setBibstem(null)} />}
       </Box>
     </>
   );
