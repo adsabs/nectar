@@ -61,7 +61,7 @@ describe('ItemResourceDropdowns', () => {
     mocks.copyMenuItem.mockClear();
     mocks.useCitationFormat.mockClear();
     mocks.useCitationFormat.mockReturnValue({
-      format: { id: 'agu', name: 'AGU', asHtml: true, isInModal: true },
+      copyFormat: { id: 'agu', name: 'AGU', asHtml: true, isInModal: true },
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -154,7 +154,7 @@ describe('ItemResourceDropdowns', () => {
 
   test('includes custom bibtex keyformat when the resolved format is bibtex', async () => {
     mocks.useCitationFormat.mockReturnValue({
-      format: { id: 'bibtex', name: 'BibTeX', asHtml: false, isInModal: true },
+      copyFormat: { id: 'bibtex', name: 'BibTeX', asHtml: false, isInModal: true },
       isReady: true,
       resolveWithSettings: vi.fn(),
     });
@@ -204,7 +204,7 @@ describe('ItemResourceDropdowns', () => {
   describe('copy flavour follows the resolved format (criterion 9)', () => {
     const withFormat = (format: { id: string; name: string; asHtml: boolean }) => {
       mocks.useCitationFormat.mockReturnValue({
-        format: { ...format, isInModal: true },
+        copyFormat: { ...format, isInModal: true },
         isReady: true,
         resolveWithSettings: vi.fn(),
       });
@@ -246,7 +246,7 @@ describe('ItemResourceDropdowns', () => {
 
     test('carries a saved custom template into the request', async () => {
       mocks.useCitationFormat.mockReturnValue({
-        format: {
+        copyFormat: {
           id: 'custom',
           name: 'My Format',
           asHtml: false,
