@@ -16,6 +16,7 @@ describe('getLandingFormUrl', () => {
   describe('authenticated users', () => {
     test('returns classic form URL when preference is Classic Form', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: LandingFormPreference.Classic,
         lastUsedForm: null,
@@ -25,6 +26,7 @@ describe('getLandingFormUrl', () => {
 
     test('returns paper form URL when preference is Paper Form', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: LandingFormPreference.Paper,
         lastUsedForm: null,
@@ -32,26 +34,29 @@ describe('getLandingFormUrl', () => {
       expect(result).toBe('/paper-form');
     });
 
-    test('returns the marked modern URL when preference is Modern Form', () => {
+    test('treats a Modern Form preference like Auto, since it is also the settings default', () => {
       const result = getLandingFormUrl({
-        isAuthenticated: true,
-        userPreference: LandingFormPreference.Modern,
-        lastUsedForm: null,
-      });
-      expect(result).toBe('/?form=modern');
-    });
-
-    test('marks the modern URL so a stale session preference cannot bounce it back', () => {
-      const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: LandingFormPreference.Modern,
         lastUsedForm: 'classic',
       });
-      expect(result).toBe('/?form=modern');
+      expect(result).toBe('/classic-form');
+    });
+
+    test('falls back to the modern form when Modern Form is set and nothing is stored', () => {
+      const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
+        isAuthenticated: true,
+        userPreference: LandingFormPreference.Modern,
+        lastUsedForm: null,
+      });
+      expect(result).toBe('/');
     });
 
     test('marks the modern URL when modern is the stored session form', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: 'modern',
@@ -61,6 +66,7 @@ describe('getLandingFormUrl', () => {
 
     test('leaves the default unmarked, since no preference cannot be redirected', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: null,
@@ -68,8 +74,9 @@ describe('getLandingFormUrl', () => {
       expect(result).toBe('/');
     });
 
-    test('uses localStorage when preference is Auto', () => {
+    test('uses the stored form when preference is Auto', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: LandingFormPreference.Auto,
         lastUsedForm: 'classic',
@@ -77,8 +84,9 @@ describe('getLandingFormUrl', () => {
       expect(result).toBe('/classic-form');
     });
 
-    test('falls back to modern form when Auto and no localStorage', () => {
+    test('falls back to modern form when Auto and nothing is stored', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: LandingFormPreference.Auto,
         lastUsedForm: null,
@@ -88,8 +96,9 @@ describe('getLandingFormUrl', () => {
   });
 
   describe('unauthenticated users', () => {
-    test('uses localStorage for last used form', () => {
+    test('uses the stored form', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: 'paper',
@@ -97,8 +106,9 @@ describe('getLandingFormUrl', () => {
       expect(result).toBe('/paper-form');
     });
 
-    test('falls back to modern form when no localStorage', () => {
+    test('falls back to modern form when nothing is stored', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: null,
@@ -108,6 +118,7 @@ describe('getLandingFormUrl', () => {
 
     test('ignores user preference when not authenticated', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: LandingFormPreference.Classic,
         lastUsedForm: 'paper',
@@ -119,6 +130,7 @@ describe('getLandingFormUrl', () => {
   describe('edge cases', () => {
     test('handles undefined userPreference for authenticated user', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: undefined,
         lastUsedForm: 'classic',
@@ -128,6 +140,7 @@ describe('getLandingFormUrl', () => {
 
     test('handles invalid userPreference by falling back to the stored form', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: true,
         userPreference: 'Invalid Preference' as LandingFormPreference,
         lastUsedForm: 'paper',
@@ -137,6 +150,7 @@ describe('getLandingFormUrl', () => {
 
     test('returns "/" when everything is empty/null', () => {
       const result = getLandingFormUrl({
+        mode: AppMode.ASTROPHYSICS,
         isAuthenticated: false,
         userPreference: undefined,
         lastUsedForm: null,
@@ -158,7 +172,7 @@ describe('useLandingFormPreference', () => {
     vi.restoreAllMocks();
   });
 
-  test('resolves the url from the session-backed store value', () => {
+  test('resolves the url from the stored form in the store', () => {
     const { result } = renderHook(() => useLandingFormPreference(), {
       initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
     });
@@ -184,7 +198,18 @@ describe('useLandingFormPreference', () => {
     expect(result.current.landingFormUrl).toBe('/');
   });
 
-  test('lets an explicit account preference outrank the session value', () => {
+  test('lets an explicit Classic or Paper account preference outrank the stored form', () => {
+    mocks.useSession.mockReturnValue({ isAuthenticated: true });
+    mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Paper } });
+
+    const { result } = renderHook(() => useLandingFormPreference(), {
+      initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
+    });
+
+    expect(result.current.landingFormUrl).toBe('/paper-form');
+  });
+
+  test('keeps the stored classic form for a signed-in user on the default Modern Form setting', () => {
     mocks.useSession.mockReturnValue({ isAuthenticated: true });
     mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Modern } });
 
@@ -192,10 +217,10 @@ describe('useLandingFormPreference', () => {
       initialStore: { mode: AppMode.ASTROPHYSICS, landingForm: 'classic' },
     });
 
-    expect(result.current.landingFormUrl).toBe('/?form=modern');
+    expect(result.current.landingFormUrl).toBe('/classic-form');
   });
 
-  test('falls through to the session value when the account preference is Auto', () => {
+  test('falls through to the stored form when the account preference is Auto', () => {
     mocks.useSession.mockReturnValue({ isAuthenticated: true });
     mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Auto } });
 
@@ -215,12 +240,23 @@ describe('useLandingFormPreference', () => {
       AppMode.BIO_PHYSICAL,
     ];
 
-    test.each(nonAstroModes)('honors a stored classic preference in %s mode', (mode) => {
+    test.each(nonAstroModes)('ignores a stored classic preference in %s mode', (mode) => {
       const { result } = renderHook(() => useLandingFormPreference(), {
         initialStore: { mode, landingForm: 'classic' },
       });
 
-      expect(result.current.landingFormUrl).toBe('/classic-form');
+      expect(result.current.landingFormUrl).toBe('/');
+    });
+
+    test.each(nonAstroModes)('ignores an explicit Classic account preference in %s mode', (mode) => {
+      mocks.useSession.mockReturnValue({ isAuthenticated: true });
+      mocks.useSettings.mockReturnValue({ settings: { [UserDataKeys.HOMEPAGE]: LandingFormPreference.Classic } });
+
+      const { result } = renderHook(() => useLandingFormPreference(), {
+        initialStore: { mode, landingForm: 'classic' },
+      });
+
+      expect(result.current.landingFormUrl).toBe('/');
     });
   });
 });

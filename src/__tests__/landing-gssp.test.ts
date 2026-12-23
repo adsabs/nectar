@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as Sentry from '@sentry/nextjs';
 import { GetServerSidePropsContext } from 'next';
-import { IronSession } from 'iron-session';
 import { ParsedUrlQuery } from 'querystring';
 
 import { landingGSSP } from '@/ssr-utils';
@@ -15,18 +14,37 @@ vi.mock('@sentry/nextjs', async (orig) => {
   return { ...actual, getIsolationScope: vi.fn() };
 });
 
-const getMockContext = (sessionData: Partial<IronSession>, query: ParsedUrlQuery = {}, resolvedUrl = '/') => {
-  const save = vi.fn().mockResolvedValue(undefined);
+interface MockCookies {
+  landingForm?: string;
+  mode?: string;
+}
+
+const buildCookieHeader = ({ landingForm, mode = 'ASTROPHYSICS' }: MockCookies): string =>
+  [
+    landingForm && `scix_landing_form=${landingForm}`,
+    mode && `scix_prefs=${encodeURIComponent(JSON.stringify({ mode }))}`,
+  ]
+    .filter(Boolean)
+    .join('; ');
+
+const getMockContext = (cookies: MockCookies, query: ParsedUrlQuery = {}, resolvedUrl = '/') => {
+  const headers: Record<string, unknown> = {};
   const ctx = {
     req: {
-      session: { ...sessionData, save, destroy: vi.fn().mockResolvedValue(undefined) },
-      headers: {},
+      session: { save: vi.fn(), destroy: vi.fn() },
+      headers: { cookie: buildCookieHeader(cookies) },
     },
-    res: { setHeader: vi.fn() },
+    res: {
+      getHeader: (name: string) => headers[name.toLowerCase()],
+      setHeader: (name: string, value: unknown) => {
+        headers[name.toLowerCase()] = value;
+      },
+    },
     query,
     resolvedUrl,
   } as unknown as GetServerSidePropsContext;
-  return { ctx, save };
+  const getSetCookies = (): string[] => (headers['set-cookie'] as string[] | undefined) ?? [];
+  return { ctx, getSetCookies };
 };
 
 const getRedirect = (result: unknown): { destination: string; permanent: boolean } | null =>
@@ -43,7 +61,7 @@ describe('landingGSSP', () => {
     vi.restoreAllMocks();
   });
 
-  test('redirects to the classic form when the session prefers classic', async () => {
+  test('redirects to the classic form when the cookie prefers classic', async () => {
     const { ctx } = getMockContext({ landingForm: 'classic' });
 
     const result = await landingGSSP(ctx);
@@ -51,7 +69,7 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)).toEqual({ destination: '/classic-form', permanent: false });
   });
 
-  test('redirects to the paper form when the session prefers paper', async () => {
+  test('redirects to the paper form when the cookie prefers paper', async () => {
     const { ctx } = getMockContext({ landingForm: 'paper' });
 
     const result = await landingGSSP(ctx);
@@ -59,7 +77,16 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)).toEqual({ destination: '/paper-form', permanent: false });
   });
 
-  test('does not redirect when the session carries no preference', async () => {
+  test('redirects without a session token, since the preference does not live in the session', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' });
+    ctx.req.session = {} as typeof ctx.req.session;
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)?.destination).toBe('/classic-form');
+  });
+
+  test('does not redirect when there is no stored preference', async () => {
     const { ctx } = getMockContext({});
 
     const result = await landingGSSP(ctx);
@@ -67,7 +94,7 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)).toBeNull();
   });
 
-  test('does not redirect when the session prefers modern', async () => {
+  test('does not redirect when the cookie prefers modern', async () => {
     const { ctx } = getMockContext({ landingForm: 'modern' });
 
     const result = await landingGSSP(ctx);
@@ -76,7 +103,26 @@ describe('landingGSSP', () => {
   });
 
   test('ignores an unrecognised stored preference instead of redirecting', async () => {
-    const { ctx } = getMockContext({ landingForm: 'not-a-form' } as unknown as Partial<IronSession>);
+    const { ctx } = getMockContext({ landingForm: 'not-a-form' });
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)).toBeNull();
+  });
+
+  test.each(['EARTH_SCIENCE', 'HELIOPHYSICS', 'GENERAL'])(
+    'does not redirect when the preferred discipline is %s',
+    async (mode) => {
+      const { ctx } = getMockContext({ landingForm: 'classic', mode });
+
+      const result = await landingGSSP(ctx);
+
+      expect(getRedirect(result)).toBeNull();
+    },
+  );
+
+  test('does not redirect when no discipline has been chosen', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic', mode: '' });
 
     const result = await landingGSSP(ctx);
 
@@ -91,41 +137,6 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)?.destination).toBe('/classic-form?notify=account-login-success');
   });
 
-  test('suppresses the redirect for the explicit modern marker', async () => {
-    const { ctx } = getMockContext({ landingForm: 'classic' }, { form: 'modern' });
-
-    const result = await landingGSSP(ctx);
-
-    expect(getRedirect(result)).toBeNull();
-  });
-
-  test('records modern in the session when the modern marker is present', async () => {
-    const { ctx, save } = getMockContext({ landingForm: 'classic' }, { form: 'modern' });
-
-    await landingGSSP(ctx);
-
-    expect(ctx.req.session.landingForm).toBe('modern');
-    expect(save).toHaveBeenCalled();
-  });
-
-  test('does not rewrite the session when the modern marker is absent', async () => {
-    const { ctx, save } = getMockContext({ landingForm: 'classic' });
-
-    await landingGSSP(ctx);
-
-    expect(ctx.req.session.landingForm).toBe('classic');
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  test('does not re-save when the modern marker matches the stored preference', async () => {
-    const { ctx, save } = getMockContext({ landingForm: 'modern' }, { form: 'modern' });
-
-    await landingGSSP(ctx);
-
-    expect(ctx.req.session.landingForm).toBe('modern');
-    expect(save).not.toHaveBeenCalled();
-  });
-
   test('carries repeated query params onto the redirect target', async () => {
     const { ctx } = getMockContext({ landingForm: 'classic' }, { fq: ['a', 'b'] });
 
@@ -134,21 +145,38 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)?.destination).toBe('/classic-form?fq=a&fq=b');
   });
 
-  test('suppresses the redirect for the home-suppress marker', async () => {
-    const { ctx } = getMockContext({ landingForm: 'classic' }, { home: '1' });
+  test('suppresses the redirect for the explicit modern marker', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic' }, { form: 'modern' });
 
     const result = await landingGSSP(ctx);
 
     expect(getRedirect(result)).toBeNull();
   });
 
-  test('does not record a preference for the home-suppress marker', async () => {
-    const { ctx, save } = getMockContext({ landingForm: 'classic' }, { home: '1' });
+  test('records modern when the modern marker is present', async () => {
+    const { ctx, getSetCookies } = getMockContext({ landingForm: 'classic' }, { form: 'modern' }, '/?form=modern');
+
+    const result = await landingGSSP(ctx);
+
+    expect(getSetCookies()).toEqual([expect.stringMatching(/^scix_landing_form=modern;/)]);
+    expect(result).toHaveProperty('props.dehydratedAppState.landingForm', 'modern');
+  });
+
+  test('does not write the cookie when the modern marker is absent', async () => {
+    const { ctx, getSetCookies } = getMockContext({ landingForm: 'modern' });
 
     await landingGSSP(ctx);
 
-    expect(ctx.req.session.landingForm).toBe('classic');
-    expect(save).not.toHaveBeenCalled();
+    expect(getSetCookies()).toEqual([]);
+  });
+
+  test('suppresses the redirect for the home-suppress marker without recording a preference', async () => {
+    const { ctx, getSetCookies } = getMockContext({ landingForm: 'classic' }, { home: '1' }, '/?home=1');
+
+    const result = await landingGSSP(ctx);
+
+    expect(getRedirect(result)).toBeNull();
+    expect(getSetCookies()).toEqual([]);
   });
 
   test('suppresses the redirect for the ADS entry point', async () => {
@@ -159,12 +187,17 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)).toBeNull();
   });
 
-  test('suppresses the redirect for a discipline forceMode entry', async () => {
-    const { ctx } = getMockContext({ landingForm: 'classic' }, { forceMode: 'earth' });
+  test('suppresses the redirect for a discipline forceMode entry without recording a preference', async () => {
+    const { ctx, getSetCookies } = getMockContext(
+      { landingForm: 'classic' },
+      { forceMode: 'earth' },
+      '/?forceMode=earth',
+    );
 
     const result = await landingGSSP(ctx);
 
     expect(getRedirect(result)).toBeNull();
+    expect(getSetCookies()).toEqual([]);
   });
 
   test('still redirects when forceMode names no known discipline', async () => {
@@ -175,21 +208,12 @@ describe('landingGSSP', () => {
     expect(getRedirect(result)?.destination).toBe('/classic-form?forceMode=garbage');
   });
 
-  test('does not record a preference for a discipline forceMode entry', async () => {
-    const { ctx, save } = getMockContext({ landingForm: 'classic' }, { forceMode: 'earth' });
-
-    await landingGSSP(ctx);
-
-    expect(ctx.req.session.landingForm).toBe('classic');
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  test('still injects session-derived app state when it does not redirect', async () => {
-    const { ctx } = getMockContext({ landingForm: 'modern' });
+  test('injects the stored preference into app state when it does not redirect', async () => {
+    const { ctx } = getMockContext({ landingForm: 'classic', mode: 'EARTH_SCIENCE' });
 
     const result = await landingGSSP(ctx);
 
-    expect(result).toHaveProperty('props.dehydratedAppState');
+    expect(result).toHaveProperty('props.dehydratedAppState.landingForm', 'classic');
     expect(result).toHaveProperty('props.dehydratedState');
   });
 });

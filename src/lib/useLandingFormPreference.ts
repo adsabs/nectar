@@ -2,6 +2,7 @@ import { useSession } from '@/lib/useSession';
 import { useSettings } from '@/lib/useSettings';
 import { useStore } from '@/store';
 import { LandingFormPreference, UserDataKeys } from '@/api/user/types';
+import { AppMode } from '@/types';
 import { LandingFormKey, MODERN_FORM_MARKER_URL } from '@/lib/landing-form-key';
 
 const FORM_KEY_TO_URL: Record<LandingFormKey, string> = {
@@ -24,11 +25,13 @@ export const useLandingFormPreference = (): UseLandingFormPreferenceResult => {
   const { isAuthenticated } = useSession();
   const { settings } = useSettings({ suspense: false }, true);
   const lastUsedForm = useStore((state) => state.landingForm) ?? null;
+  const mode = useStore((state) => state.mode);
 
   const landingFormUrl = getLandingFormUrl({
     isAuthenticated,
     userPreference: settings?.[UserDataKeys.HOMEPAGE],
     lastUsedForm,
+    mode,
   });
 
   return {
@@ -40,18 +43,19 @@ interface GetLandingFormUrlParams {
   isAuthenticated: boolean;
   userPreference: string | undefined;
   lastUsedForm: LandingFormKey | null;
+  mode: AppMode;
 }
 
-function getLandingFormUrl({ isAuthenticated, userPreference, lastUsedForm }: GetLandingFormUrlParams): string {
-  // For authenticated users with an explicit preference (not "Auto")
-  if (isAuthenticated && userPreference && userPreference !== LandingFormPreference.Auto) {
-    if (userPreference === LandingFormPreference.Modern) {
-      return MODERN_FORM_MARKER_URL;
-    }
-    const url = PREFERENCE_TO_URL[userPreference];
-    if (url) {
-      return url;
-    }
+function getLandingFormUrl({ isAuthenticated, userPreference, lastUsedForm, mode }: GetLandingFormUrlParams): string {
+  if (mode !== AppMode.ASTROPHYSICS) {
+    return '/';
+  }
+
+  if (
+    isAuthenticated &&
+    (userPreference === LandingFormPreference.Classic || userPreference === LandingFormPreference.Paper)
+  ) {
+    return PREFERENCE_TO_URL[userPreference];
   }
 
   if (lastUsedForm === 'modern') {

@@ -9,7 +9,6 @@ declare module 'iron-session' {
     isAuthenticated?: boolean;
     apiCookieHash?: string;
     bot?: boolean;
-    landingForm?: 'modern' | 'classic' | 'paper';
   }
 }
 export {};

@@ -145,6 +145,25 @@ test.describe('landing form preference', () => {
     expect(trace.landingRedirects).toEqual([]);
   });
 
+  test('reloading after a discipline deep link stays on Modern', async ({
+    page,
+    classicFormPage,
+    homePage,
+    nectarUrl,
+  }) => {
+    await classicFormPage.goto();
+    await expect(classicFormPage.activeTab).toHaveAttribute('value', 'classic-form');
+    await page.goto(`${nectarUrl}/earth`);
+    await expect(homePage.earthScienceBackdrop).toBeVisible();
+
+    const trace = traceNavigations(page, nectarUrl);
+    await page.reload();
+
+    await expect(homePage.earthScienceBackdrop).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/');
+    expect(trace.landingRedirects).toEqual([]);
+  });
+
   test('an unrecognised forceMode still honors the stored Classic preference', async ({
     page,
     classicFormPage,
@@ -185,9 +204,10 @@ test.describe('landing form preference', () => {
     await expect(classicFormPage.activeTab).toHaveAttribute('value', 'classic-form');
 
     const storageState = await classicFormPage.storageState();
-    const sessionCookie = storageState.cookies.find((cookie) => cookie.name === 'scix_session');
-    expect(sessionCookie).toBeDefined();
-    expect(sessionCookie?.expires).toBeGreaterThan(Date.now() / 1000 + 14 * 24 * 60 * 60);
+    const landingFormCookie = storageState.cookies.find((cookie) => cookie.name === 'scix_landing_form');
+    expect(landingFormCookie?.value).toBe('classic');
+    expect(landingFormCookie?.sameSite).toBe('Strict');
+    expect(landingFormCookie?.expires).toBeGreaterThan(Date.now() / 1000 + 364 * 24 * 60 * 60);
 
     const restarted = await browser.newContext({ storageState });
     try {

@@ -74,8 +74,8 @@ describe('updateUserStateSSR', () => {
     expect(props.dehydratedAppState).not.toHaveProperty('mode');
   });
 
-  test('should surface the session landing form to the client', async () => {
-    const context = getMockContext({ landingForm: 'classic' });
+  test('should surface the landing-form cookie to the client', async () => {
+    const context = getMockContext({}, {}, '/search', undefined, 'scix_landing_form=classic');
     const result = await updateUserStateSSR(context, { props: {} });
 
     if (!('props' in result)) {
@@ -85,7 +85,7 @@ describe('updateUserStateSSR', () => {
     expect(props.dehydratedAppState).toEqual(expect.objectContaining({ landingForm: 'classic' }));
   });
 
-  test('should omit the landing form when the session has no preference', async () => {
+  test('should omit the landing form when no preference is stored', async () => {
     const context = getMockContext({});
     const result = await updateUserStateSSR(context, { props: {} });
 

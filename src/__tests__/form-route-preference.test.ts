@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as Sentry from '@sentry/nextjs';
 import { GetServerSidePropsContext } from 'next';
-import { IronSession } from 'iron-session';
 
 import { getServerSideProps as classicFormGSSP } from '../pages/classic-form';
 import { getServerSideProps as paperFormGSSP } from '../pages/paper-form';
@@ -18,20 +17,26 @@ vi.mock('@sentry/nextjs', async (orig) => {
   return { ...actual, getIsolationScope: vi.fn() };
 });
 
-const getMockContext = (sessionData: Partial<IronSession>, method = 'GET', body?: unknown) => {
-  const save = vi.fn().mockResolvedValue(undefined);
+const getMockContext = (resolvedUrl: string, method = 'GET', body?: unknown) => {
+  const headers: Record<string, unknown> = {};
   const ctx = {
     req: {
-      session: { ...sessionData, save, destroy: vi.fn().mockResolvedValue(undefined) },
-      headers: {},
+      session: { save: vi.fn(), destroy: vi.fn() },
+      headers: { cookie: 'scix_landing_form=modern' },
       method,
       body,
     },
-    res: { setHeader: vi.fn() },
+    res: {
+      getHeader: (name: string) => headers[name.toLowerCase()],
+      setHeader: (name: string, value: unknown) => {
+        headers[name.toLowerCase()] = value;
+      },
+    },
     query: {},
-    resolvedUrl: '/classic-form',
+    resolvedUrl,
   } as unknown as GetServerSidePropsContext;
-  return { ctx, save };
+  const getSetCookies = (): string[] => (headers['set-cookie'] as string[] | undefined) ?? [];
+  return { ctx, getSetCookies };
 };
 
 const run = (gssp: typeof classicFormGSSP, ctx: GetServerSidePropsContext) =>
@@ -47,44 +52,45 @@ describe('form route preference recording', () => {
   });
 
   describe('/classic-form', () => {
-    test('records classic in a session with no preference', async () => {
-      const { ctx, save } = getMockContext({});
+    test('records classic over a different stored preference', async () => {
+      const { ctx, getSetCookies } = getMockContext('/classic-form');
 
-      await run(classicFormGSSP, ctx);
+      const result = await run(classicFormGSSP, ctx);
 
-      expect(ctx.req.session.landingForm).toBe('classic');
-      expect(save).toHaveBeenCalledTimes(1);
+      expect(getSetCookies()).toEqual([expect.stringMatching(/^scix_landing_form=classic;/)]);
+      expect(result).toHaveProperty('props.dehydratedAppState.landingForm', 'classic');
     });
 
-    test('overwrites a different stored preference', async () => {
-      const { ctx, save } = getMockContext({ landingForm: 'modern' });
+    test('writes a strict, http-only, year-long cookie', async () => {
+      const { ctx, getSetCookies } = getMockContext('/classic-form');
 
       await run(classicFormGSSP, ctx);
 
-      expect(ctx.req.session.landingForm).toBe('classic');
-      expect(save).toHaveBeenCalledTimes(1);
+      const [cookie] = getSetCookies();
+      expect(cookie).toContain('SameSite=Strict');
+      expect(cookie).toContain('HttpOnly');
+      expect(cookie).toContain('Path=/');
+      expect(cookie).toContain(`Max-Age=${60 * 60 * 24 * 365}`);
     });
 
-    test('does not re-save when classic is already stored', async () => {
-      const { ctx, save } = getMockContext({ landingForm: 'classic' });
+    test('does not touch the session', async () => {
+      const { ctx } = getMockContext('/classic-form');
 
       await run(classicFormGSSP, ctx);
 
-      expect(ctx.req.session.landingForm).toBe('classic');
-      expect(save).not.toHaveBeenCalled();
+      expect(ctx.req.session.save).not.toHaveBeenCalled();
     });
 
     test('records the preference on the no-JS POST submit', async () => {
-      const { ctx, save } = getMockContext({}, 'POST', classicPostBody);
+      const { ctx, getSetCookies } = getMockContext('/classic-form', 'POST', classicPostBody);
 
       await run(classicFormGSSP, ctx);
 
-      expect(ctx.req.session.landingForm).toBe('classic');
-      expect(save).toHaveBeenCalledTimes(1);
+      expect(getSetCookies()).toEqual([expect.stringMatching(/^scix_landing_form=classic;/)]);
     });
 
     test('still redirects the no-JS POST submit to /search', async () => {
-      const { ctx } = getMockContext({}, 'POST', classicPostBody);
+      const { ctx } = getMockContext('/classic-form', 'POST', classicPostBody);
 
       const result = await run(classicFormGSSP, ctx);
 
@@ -96,31 +102,13 @@ describe('form route preference recording', () => {
   });
 
   describe('/paper-form', () => {
-    test('records paper in a session with no preference', async () => {
-      const { ctx, save } = getMockContext({});
+    test('records paper over a different stored preference', async () => {
+      const { ctx, getSetCookies } = getMockContext('/paper-form');
 
-      await run(paperFormGSSP, ctx);
+      const result = await run(paperFormGSSP, ctx);
 
-      expect(ctx.req.session.landingForm).toBe('paper');
-      expect(save).toHaveBeenCalledTimes(1);
-    });
-
-    test('overwrites a different stored preference', async () => {
-      const { ctx, save } = getMockContext({ landingForm: 'classic' });
-
-      await run(paperFormGSSP, ctx);
-
-      expect(ctx.req.session.landingForm).toBe('paper');
-      expect(save).toHaveBeenCalledTimes(1);
-    });
-
-    test('does not re-save when paper is already stored', async () => {
-      const { ctx, save } = getMockContext({ landingForm: 'paper' });
-
-      await run(paperFormGSSP, ctx);
-
-      expect(ctx.req.session.landingForm).toBe('paper');
-      expect(save).not.toHaveBeenCalled();
+      expect(getSetCookies()).toEqual([expect.stringMatching(/^scix_landing_form=paper;/)]);
+      expect(result).toHaveProperty('props.dehydratedAppState.landingForm', 'paper');
     });
   });
 });

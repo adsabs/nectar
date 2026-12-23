@@ -382,11 +382,6 @@ const BibcodeQueryForm = ({ onSubmit, error }: SubFormProps) => {
 };
 
 export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
-  if (ctx.req.session.landingForm !== 'paper') {
-    ctx.req.session.landingForm = 'paper';
-    await ctx.req.session.save();
-  }
-
   if (ctx.req.method === 'POST') {
     const queryClient = new QueryClient();
 

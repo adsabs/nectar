@@ -42,11 +42,7 @@ async function logout(req: NextApiRequest, res: NextApiResponse<ILogoutResponse>
 
     if (data.message === 'success') {
       // clear our session
-      const preservedLandingForm = session.landingForm;
       session.destroy();
-      if (preservedLandingForm) {
-        session.landingForm = preservedLandingForm;
-      }
 
       // apply the session cookie to the response
       res.setHeader('set-cookie', headers['set-cookie']);

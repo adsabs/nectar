@@ -71,11 +71,6 @@ type ReqWithBody = GetServerSidePropsContext['req'] & {
   body: IClassicFormState;
 };
 export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
-  if (ctx.req.session.landingForm !== 'classic') {
-    ctx.req.session.landingForm = 'classic';
-    await ctx.req.session.save();
-  }
-
   if (ctx.req.method == 'POST') {
     const body = (ctx.req as ReqWithBody).body;
     try {
