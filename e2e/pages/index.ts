@@ -1,4 +1,5 @@
 export { BasePage } from './base.page';
+export { ClassicFormPage } from './classic-form.page';
 export { HomePage } from './home.page';
 export { LoginPage } from './login.page';
 export { SearchPage } from './search.page';

@@ -12,7 +12,6 @@ import { parseAPIError } from '@/utils/common/parseAPIError';
 import { useRouter } from 'next/router';
 import { AppMode } from '@/types';
 import { syncUrlDisciplineParam } from '@/utils/appMode';
-import { useLandingFormPreference } from '@/lib/useLandingFormPreference';
 
 const ClassicFormPage: NextPage<{ ssrError?: string }> = ({ ssrError }) => {
   const router = useRouter();
@@ -26,12 +25,6 @@ const ClassicFormPage: NextPage<{ ssrError?: string }> = ({ ssrError }) => {
   const urlModeOverride = useStore((state) => state.urlModeOverride);
   const setUrlModeOverride = useStore((state) => state.setUrlModeOverride);
   const forcedAstroFromMode = useStore((state) => state.forcedAstroFromMode);
-  const { persistCurrentForm } = useLandingFormPreference();
-
-  // Track this form as the last-used landing form
-  useEffect(() => {
-    persistCurrentForm('classic');
-  }, [persistCurrentForm]);
 
   // Clear any in-progress search once on entry. clearQuery is recreated each
   // render, so this is intentionally mount-only.
