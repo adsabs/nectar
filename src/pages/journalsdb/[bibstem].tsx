@@ -2,7 +2,9 @@ import { useGetJournalSummary } from '@/api/journals/journals';
 import { SimpleLink } from '@/components/SimpleLink';
 import { ArrowBackIcon } from '@chakra-ui/icons';
 
-import { Box, Container, Spinner, Text } from '@chakra-ui/react';
+import { Box, Center, Container, Flex, Spinner, Text } from '@chakra-ui/react';
+import { faExclamationCircle } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { NextPage } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -33,7 +35,7 @@ const JournalSummary = ({ bibstem }: { bibstem: string }) => {
   const { data, isFetching } = useGetJournalSummary({ bibstem });
 
   const summary = useMemo(() => {
-    if (data) {
+    if (data?.browse) {
       return JSON.stringify(data.browse, null, 2);
     }
   }, [data]);
@@ -49,6 +51,17 @@ const JournalSummary = ({ bibstem }: { bibstem: string }) => {
             </Text>
             <pre>{summary}</pre>
           </>
+        )}
+        {!isFetching && data.Error && (
+          <Center>
+            <Flex direction="column" align="center">
+              <FontAwesomeIcon icon={faExclamationCircle} size="2x" aria-hidden="true" />
+              <Text as="h2" fontSize="2xl" my={2}>
+                {data.Error}
+              </Text>
+              <Text>{data['Error Info']}</Text>
+            </Flex>
+          </Center>
         )}
       </Box>
     </>
