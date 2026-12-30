@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
   })),
   useLandingFormPreference: vi.fn(() => ({
     landingFormUrl: '/',
-    persistCurrentForm: vi.fn(),
   })),
 }));
 

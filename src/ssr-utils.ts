@@ -15,6 +15,8 @@ import { SearchMode } from '@/utils/common/searchMode';
 import { getIsolationScope } from '@sentry/nextjs';
 import { authTagForSession, SENTRY_AUTH_TAG_NAME } from '@/lib/sentryAuthTag';
 import { ErrorSource, handleError } from '@/lib/errorHandler';
+import { HOME_SUPPRESS_PARAM, LandingFormKey } from '@/lib/landing-form-key';
+import { readLandingFormCookie, writeLandingFormCookie } from '@/utils/common/landing-form-cookie';
 
 const log = logger.child({}, { msgPrefix: '[ssr-inject] ' });
 
@@ -66,6 +68,7 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
   });
 
   const clientUserData = ctx.req.session.bot ? undefined : userData;
+  const landingForm = syncLandingForm(ctx, pathname);
 
   const qc = new QueryClient();
   if (prevResult?.props?.dehydratedState) {
@@ -81,6 +84,7 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
         notification: getNotification(ctx.query?.notify as NotificationId),
         ...(resolvedMode && { mode: resolvedMode }),
         ...(cookieSearchMode && { searchMode: cookieSearchMode }),
+        ...(landingForm && { landingForm }),
       } as AppState,
       dehydratedState: dehydrate(qc),
     },
@@ -88,6 +92,91 @@ export const updateUserStateSSR: IncomingGSSP = async (ctx, prevResult) => {
 };
 
 export const injectSessionGSSP = withIronSessionSsr((ctx) => updateUserStateSSR(ctx, { props: {} }), sessionConfig);
+
+const LANDING_FORM_REDIRECT_PATH: Record<'classic' | 'paper', string> = {
+  classic: '/classic-form',
+  paper: '/paper-form',
+};
+
+const isModernMarker = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.form;
+  return (Array.isArray(value) ? value[0] : value) === 'modern';
+};
+
+const LANDING_FORM_ROUTES: Record<string, LandingFormKey> = {
+  '/classic-form': 'classic',
+  '/paper-form': 'paper',
+};
+
+const getSelectedLandingForm = (
+  pathname: string,
+  query: GetServerSidePropsContext['query'],
+): LandingFormKey | undefined => {
+  if (pathname === '/' && isModernMarker(query)) {
+    return 'modern';
+  }
+  return LANDING_FORM_ROUTES[pathname];
+};
+
+const syncLandingForm = (ctx: GetServerSidePropsContext, pathname: string): LandingFormKey | undefined => {
+  const selected = getSelectedLandingForm(pathname, ctx.query);
+  if (selected) {
+    writeLandingFormCookie(ctx.res, selected);
+    return selected;
+  }
+  return readLandingFormCookie(ctx.req.headers.cookie);
+};
+
+const isFromADSEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.fromADS;
+  return (Array.isArray(value) ? value[0] : value) === 'true';
+};
+
+const isHomeSuppressEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  const value = query?.[HOME_SUPPRESS_PARAM];
+  return (Array.isArray(value) ? value[0] : value) === '1';
+};
+
+const isForceModeDisciplineEntry = (query: GetServerSidePropsContext['query']): boolean => {
+  return mapDisciplineParamToAppMode(query?.forceMode) !== null;
+};
+
+const buildRedirectQueryString = (query: GetServerSidePropsContext['query']): string => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => params.append(key, entry));
+    } else if (value !== undefined) {
+      params.append(key, value);
+    }
+  }
+  return params.toString();
+};
+
+const isAstrophysicsPreferred = (cookieHeader?: string): boolean =>
+  readPrefsCookie(cookieHeader).mode === AppMode.ASTROPHYSICS;
+
+const landingFormHandler: IncomingGSSP = async (ctx, prevResult) => {
+  const preference = readLandingFormCookie(ctx.req.headers.cookie);
+  if (
+    !isModernMarker(ctx.query) &&
+    isAstrophysicsPreferred(ctx.req.headers.cookie) &&
+    !isFromADSEntry(ctx.query) &&
+    !isHomeSuppressEntry(ctx.query) &&
+    !isForceModeDisciplineEntry(ctx.query) &&
+    (preference === 'classic' || preference === 'paper')
+  ) {
+    const queryString = buildRedirectQueryString(ctx.query);
+    const destination = queryString
+      ? `${LANDING_FORM_REDIRECT_PATH[preference]}?${queryString}`
+      : LANDING_FORM_REDIRECT_PATH[preference];
+    return { redirect: { destination, permanent: false } };
+  }
+
+  return updateUserStateSSR(ctx, prevResult);
+};
+
+export const landingGSSP = withIronSessionSsr((ctx) => landingFormHandler(ctx, { props: {} }), sessionConfig);
 
 type IncomingGSSP = (
   ctx: GetServerSidePropsContext,

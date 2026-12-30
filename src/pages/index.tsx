@@ -48,7 +48,6 @@ import { getHomeSteps } from '@/components/NavBar';
 import { useShepherd } from 'react-shepherd';
 import { useIsClient } from '@/lib/useIsClient';
 import { useScreenSize } from '@/lib/useScreenSize';
-import { useLandingFormPreference } from '@/lib/useLandingFormPreference';
 import { useSearchMode } from '@/lib/useSearchMode';
 
 const HomePage: NextPage = () => {
@@ -70,16 +69,10 @@ const HomePage: NextPage = () => {
   const setUrlModeOverride = useStore((state) => state.setUrlModeOverride);
   const { isScreenSmall } = useScreenSize();
   const isClient = useIsClient();
-  const { persistCurrentForm } = useLandingFormPreference();
   const [searchMode, setSearchMode] = useSearchMode();
 
   // start tour if first time
   useTour();
-
-  // Track this form as the last-used landing form
-  useEffect(() => {
-    persistCurrentForm('modern');
-  }, [persistCurrentForm]);
 
   useEffect(() => {
     const handleRouteChange = () => {
@@ -343,7 +336,7 @@ const getListOfAppliedDefaultDatabases = (databases: IADSApiUserDataResponse['de
   return defaultDatabases;
 };
 
-export { injectSessionGSSP as getServerSideProps } from '@/ssr-utils';
+export { landingGSSP as getServerSideProps } from '@/ssr-utils';
 
 const Stats = () => {
   return (

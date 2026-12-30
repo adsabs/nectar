@@ -36,7 +36,7 @@
           Classic Form
         </a>
         <a
-          href="/"
+          href="/?form=modern"
         >
           Modern Form
         </a>
