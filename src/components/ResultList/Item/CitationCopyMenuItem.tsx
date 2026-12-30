@@ -13,7 +13,7 @@ export interface ICitationCopyMenuItemProps {
 
 export const CitationCopyMenuItem = ({ bibcode, settings }: ICitationCopyMenuItemProps): ReactElement => {
   const toast = useToast();
-  const { format } = useCitationFormat();
+  const { copyFormat: format } = useCitationFormat();
 
   const { data: citationData } = useGetExportCitation(
     {

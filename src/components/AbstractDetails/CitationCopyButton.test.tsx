@@ -5,6 +5,7 @@ import { ReactElement } from 'react';
 import { DEFAULT_USER_DATA } from '@/api/user/models';
 import { IADSApiUserDataResponse } from '@/api/user/types';
 import { DEFAULT_EXPORT_FORMATS } from '@/components/CitationExporter/models';
+import { encodeCopyCitationOverride } from '@/lib/citationFormat';
 import { AppMode } from '@/types';
 
 import { CitationCopyButton } from './CitationCopyButton';
@@ -627,5 +628,103 @@ describe('the copy segment confirms in place as well as by toast', () => {
     await clickCopy();
 
     await waitFor(() => expect(mocks.copyToClipboard).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('a separate copy-citation format (copy-override criterion 7)', () => {
+  test('copies in the marked override rather than the saved export format', async () => {
+    asSignedIn({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('ris') });
+    const { clickCopy } = renderButton();
+
+    await clickCopy();
+
+    await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
+    expect(exportParams().format).toBe('ris');
+    expect(requestedFormats()).not.toContain('bibtex');
+    await waitFor(() => expect(titles()).toContain('Copied RIS citation to clipboard.'));
+  });
+
+  test('names the override in the accessible name, so the tooltip follows it', () => {
+    asSignedIn({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('ris') });
+    const { getByRole } = renderButton();
+
+    expect(getByRole('button', { name: 'Copy citation (RIS)' })).toBeInTheDocument();
+  });
+
+  test('relinks when the override names custom, which copy does not offer', async () => {
+    asSignedIn({
+      defaultExportFormat: 'BibTeX',
+      defaultCitationFormat: encodeCopyCitationOverride('custom'),
+      customFormats: [CUSTOM_FORMAT],
+    });
+    const { clickCopy } = renderButton();
+
+    await clickCopy();
+
+    await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
+    expect(exportParams().format).toBe('bibtex');
+    expect(exportParams().customFormat).toBeUndefined();
+  });
+
+  test('honours the override read from fresh settings during the placeholder window', async () => {
+    asPlaceholder({ defaultExportFormat: 'BibTeX', defaultCitationFormat: encodeCopyCitationOverride('ris') });
+    const { clickCopy } = renderButton();
+
+    await clickCopy();
+
+    await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
+    expect(exportParams().format).toBe('ris');
+    expect(requestedFormats()).not.toContain('bibtex');
+  });
+
+  test('still deep-links from the export format when the override is not one copy offers', async () => {
+    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride('apsj') });
+    const { clickChevron } = renderButton();
+
+    await clickChevron();
+
+    expect(mocks.push).toHaveBeenCalledWith(`/abs/${BIBCODE}/exportcitation/apsj`);
+    expect(onOpenModal).not.toHaveBeenCalled();
+  });
+
+  test('opens the modal for an override the modal can show, even when the export format cannot be', async () => {
+    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride('ris') });
+    const { clickChevron } = renderButton();
+
+    await clickChevron();
+
+    expect(onOpenModal).toHaveBeenCalledTimes(1);
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('a stored citation format that is not a marked override (copy-override criteria 7 and 10)', () => {
+  test.each([
+    { label: 'a legacy era-1 choice', stored: 'agu' },
+    { label: 'a legacy era-2 mirror write', stored: 'bibtex' },
+  ])('$label copies in the saved export format', async ({ stored }) => {
+    asSignedIn({ defaultExportFormat: 'RIS', defaultCitationFormat: stored });
+    const { clickCopy } = renderButton();
+
+    await clickCopy();
+
+    await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
+    expect(exportParams().format).toBe('ris');
+    await waitFor(() => expect(titles()).toContain('Copied RIS citation to clipboard.'));
+  });
+
+  test.each([
+    { label: 'a format the manifest does not offer', id: 'zombie' },
+    { label: 'a format copy does not offer', id: 'apsj' },
+    { label: 'a custom format', id: 'custom' },
+  ])('an override naming $label copies in the export format', async ({ id }) => {
+    asSignedIn({ defaultExportFormat: 'APS Journals', defaultCitationFormat: encodeCopyCitationOverride(id) });
+    const { clickCopy } = renderButton();
+
+    await clickCopy();
+
+    await waitFor(() => expect(mocks.fetchExportCitation).toHaveBeenCalled());
+    expect(exportParams().format).toBe('apsj');
+    await waitFor(() => expect(titles()).toContain('Copied APS Journals citation to clipboard.'));
   });
 });

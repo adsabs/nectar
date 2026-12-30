@@ -5,11 +5,33 @@ const searchEmptyFixture = require('./fixtures/search-empty.json');
 const { buildSearchResponse, EMPTY_SEARCH_RESPONSE } = require('./search-docs');
 
 const app = express();
-const PORT = 18080;
+const PORT = Number(process.env.STUB_PORT) || 18080;
 const DEFAULT_SEARCH_ROWS = 10;
 const MAX_SEARCH_ROWS = 500;
 
 const calls = [];
+
+const EXPORT_MANIFEST = [
+  { name: 'BibTeX', type: 'tagged', route: '/bibtex', extension: 'bib' },
+  { name: 'BibTeX ABS', type: 'tagged', route: '/bibtexabs', extension: 'bib' },
+  { name: 'AASTeX', type: 'tagged', route: '/aastex', extension: 'txt' },
+  { name: 'RIS', type: 'tagged', route: '/ris', extension: 'txt' },
+  { name: 'AGU', type: 'HTML', route: '/agu', extension: 'txt' },
+  { name: 'APS Journals', type: 'HTML', route: '/apsj', extension: 'txt' },
+  { name: 'custom', type: 'custom', route: '/custom', extension: 'txt' },
+];
+
+const DEFAULT_STUB_USER_DATA = {
+  defaultExportFormat: 'BibTeX',
+  defaultCitationFormat: '',
+  customFormats: [],
+};
+
+let userData = { ...DEFAULT_STUB_USER_DATA };
+
+const resetUserData = () => {
+  userData = { ...DEFAULT_STUB_USER_DATA };
+};
 
 app.use(express.json());
 
@@ -264,7 +286,31 @@ app.get('/vault/configuration/site_wide_message', (req, res) => {
 });
 
 app.get('/vault/user-data', (req, res) => {
-  res.status(200).json({});
+  res.status(200).json(userData);
+});
+
+app.post('/vault/user-data', (req, res) => {
+  Object.assign(userData, req.body);
+
+  calls.push({
+    endpoint: '/vault/user-data',
+    method: 'POST',
+    body: req.body,
+    timestamp: Date.now(),
+  });
+
+  console.log(`[STUB] User data updated: ${JSON.stringify(req.body)}`);
+  res.status(200).json(userData);
+});
+
+app.get('/export/manifest', (req, res) => {
+  res.status(200).json(EXPORT_MANIFEST);
+});
+
+app.post('/export/:format', (req, res) => {
+  const { format } = req.params;
+
+  res.status(200).json({ export: `[STUB ${format} citation]`, msg: 'ok' });
 });
 
 app.get('/__test__/calls', (req, res) => {
@@ -274,6 +320,12 @@ app.get('/__test__/calls', (req, res) => {
 app.post('/__test__/reset', (req, res) => {
   calls.length = 0;
   console.log('[STUB] State reset');
+  res.json({ ok: true });
+});
+
+app.post('/__test__/reset-user-data', (req, res) => {
+  resetUserData();
+  console.log('[STUB] User data reset');
   res.json({ ok: true });
 });
 
@@ -297,7 +349,11 @@ app.listen(PORT, () => {
   console.log('  - GET  /search/query');
   console.log('  - GET  /vault/configuration/site_wide_message');
   console.log('  - GET  /vault/user-data');
+  console.log('  - POST /vault/user-data');
+  console.log('  - GET  /export/manifest');
+  console.log('  - POST /export/:format');
   console.log('  - ALL  /link_gateway/*');
   console.log('  - GET  /__test__/calls');
   console.log('  - POST /__test__/reset');
+  console.log('  - POST /__test__/reset-user-data');
 });

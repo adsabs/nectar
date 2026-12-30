@@ -25,6 +25,7 @@ import {
   Text,
   Textarea,
   Tooltip,
+  useToast,
 } from '@chakra-ui/react';
 import { SettingsIcon } from '@chakra-ui/icons';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
@@ -47,7 +48,9 @@ export const AbstractCitationModal = ({
 
   const { isAuthenticated } = useSession();
 
-  const { format } = useCitationFormat();
+  const toast = useToast();
+
+  const { copyFormat: format } = useCitationFormat();
 
   const { formatOptions, getFormatOptionById } = useExportFormats();
 
@@ -77,6 +80,11 @@ export const AbstractCitationModal = ({
     },
     { enabled: !!bibcode && isOpen },
   );
+
+  const handleCopyComplete = (): void => {
+    toast({ title: `Copied ${selectedOption.label} citation to clipboard.`, status: 'success' });
+    onClose();
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="lg">
@@ -120,6 +128,7 @@ export const AbstractCitationModal = ({
                     asHtml={selectedOption.type === 'HTML'}
                     colorScheme="blue"
                     variant="solid"
+                    onCopyComplete={handleCopyComplete}
                   />
                 </Flex>
               </>

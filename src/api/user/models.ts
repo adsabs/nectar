@@ -1,10 +1,9 @@
 import { APP_DEFAULTS } from '@/config';
-import { ExportApiFormatKey } from '../export/types';
 import { DatabaseEnum, ExternalLinkAction, IADSApiUserDataResponse, JournalFormatName, UserDataKeys } from './types';
 
 export const DEFAULT_EXPORT_FORMAT = 'BibTeX';
 
-export const DEFAULT_CITATION_FORMAT = ExportApiFormatKey.agu;
+export const DEFAULT_CITATION_FORMAT = '';
 
 export const DEFAULT_USER_DATA: IADSApiUserDataResponse = {
   [UserDataKeys.HOMEPAGE]: 'Modern Form',
