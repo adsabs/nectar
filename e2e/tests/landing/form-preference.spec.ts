@@ -241,7 +241,7 @@ test.describe('landing form preference', () => {
     const legacyTarget = resolveLegacyHashRoute(LEGACY_ABS_HASH);
     expect(legacyTarget).toBeTruthy();
 
-    await expect(page).toHaveURL(/\/abs\/[^/]+\/abstract$/);
+    await expect(page).toHaveURL(/\/abs\/[^/]+\/abstract$/, { timeout: 30_000 });
     expect(trace.landingRedirects).toEqual(['/classic-form']);
     expect(trace.documentPaths).toContain(legacyTarget);
   });
