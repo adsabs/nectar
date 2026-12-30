@@ -45,7 +45,7 @@ import { InfoIcon } from '@chakra-ui/icons';
 import { AppMode, LocalSettings } from '@/types';
 import { syncUrlDisciplineParam } from '@/utils/appMode';
 import { getHomeSteps } from '@/components/NavBar';
-import { useShepherd } from 'react-shepherd';
+import { useShepherd } from '@/lib/shepherd';
 import { useIsClient } from '@/lib/useIsClient';
 import { useScreenSize } from '@/lib/useScreenSize';
 import { useLandingFormPreference } from '@/lib/useLandingFormPreference';

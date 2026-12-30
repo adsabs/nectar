@@ -1,4 +1,4 @@
-import { useShepherd } from 'react-shepherd';
+import { useShepherd } from '@/lib/shepherd';
 import type { Step, StepOptions } from 'shepherd.js';
 import { offset } from '@floating-ui/react-dom';
 import { useRouter } from 'next/router';

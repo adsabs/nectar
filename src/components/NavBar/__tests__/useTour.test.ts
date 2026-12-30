@@ -49,7 +49,7 @@ class FakeTour {
   }
 }
 
-vi.mock('react-shepherd', () => ({
+vi.mock('@/lib/shepherd', () => ({
   useShepherd: () => ({ Tour: FakeTour }),
 }));
 

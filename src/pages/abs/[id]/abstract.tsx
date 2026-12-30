@@ -6,7 +6,7 @@ import { NextPage } from 'next';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { isNil } from 'ramda';
-import { useShepherd } from 'react-shepherd';
+import { useShepherd } from '@/lib/shepherd';
 import { SafeAbstract } from '@/components/SafeAbstract';
 
 import { IAllAuthorsModalProps } from '@/components/AllAuthorsModal';
