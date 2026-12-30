@@ -26,12 +26,6 @@ export const useSettings = (options?: UseQueryOptions<IADSApiUserDataResponse>, 
   const { mutate, ...updateSettingsState } = useUpdateUserSettings({
     onSuccess: (data) => {
       queryClient.setQueryData<IADSApiUserDataResponse>(userKeys.getUserSettings(), data);
-      if (showToast) {
-        toast({
-          title: 'Settings Updated.',
-          status: 'success',
-        });
-      }
     },
     onError: () => {
       if (showToast) {
