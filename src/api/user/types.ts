@@ -126,6 +126,7 @@ export enum UserDataKeys {
   ABS_AUTHOR_CUTOFF = 'bibtexABSAuthorCutoff',
   PREFERRED_SEARCH_SORT = 'preferredSearchSort',
   PREFERRED_LIB_SORT = 'preferredLibrarySort', // documents in a library
+  PREFERRED_LAYOUT = 'preferredLayout',
 }
 
 export type CustomFormat = { id: string; code: string; name: string };
@@ -157,6 +158,11 @@ export enum JournalFormatName {
   FullName = 'Use Full Journal Name',
 }
 
+export enum LayoutPreference {
+  COMPACT = 'Compact',
+  STANDARD = 'Standard',
+}
+
 export const MinAuthorsPerResultOptions = range(1, 51).map((n) => n.toString());
 
 export interface IADSApiUserDataResponse {
@@ -179,6 +185,7 @@ export interface IADSApiUserDataResponse {
   [UserDataKeys.ABS_AUTHOR_CUTOFF]: string;
   [UserDataKeys.PREFERRED_SEARCH_SORT]: SolrSortField;
   [UserDataKeys.PREFERRED_LIB_SORT]: BiblibSortField;
+  [UserDataKeys.PREFERRED_LAYOUT]: LayoutPreference;
 }
 
 export type IADSApiUserDataParams = Partial<IADSApiUserDataResponse>;

@@ -2,17 +2,17 @@ import {
   Checkbox,
   CheckboxProps,
   Flex,
+  Grid,
+  GridItem,
   HStack,
   IconButton,
   Stack,
   Text,
   Tooltip,
-  useBreakpointValue,
   useDisclosure,
 } from '@chakra-ui/react';
 import { AuthorList } from '@/components/AllAuthorsModal';
 import { ItemResourceDropdowns } from '@/components/ResultList/Item';
-import { APP_DEFAULTS } from '@/config';
 import { useAuthorsPerResult } from '@/lib/useAuthorsPerResult';
 import { useIsClient } from '@/lib/useIsClient';
 import { MathJax } from 'better-react-mathjax';
@@ -28,6 +28,8 @@ import { noop } from '@/utils/common/noop';
 import { IDocsEntity } from '@/api/search/types';
 import { LibraryIdentifier } from '@/api/biblib/types';
 import { ChevronDownIcon } from '@chakra-ui/icons';
+import { usePreferredLayout } from '@/lib/usePreferredLayout';
+import { containsMath } from '@/utils/common/mathjax';
 
 export interface IItemProps {
   doc: IDocsEntity;
@@ -62,15 +64,16 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
   } = props;
   const { bibcode, pubdate, title = ['Untitled'], author = [], author_count, pub } = doc;
   const encodedCanonicalID = bibcode ? encodeURIComponent(bibcode) : '';
+  const titleHtml = unwrapStringValue(title);
   const formattedPubDate = getFormattedNumericPubdate(pubdate);
   const isClient = useIsClient();
   const maxAuthors = useAuthorsPerResult();
   const colors = useColorModeColors();
-  const truncatedPub =
-    pub?.length > APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF ? pub.slice(0, APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF) + '...' : pub;
 
   // annotation / abstract
   const { isOpen, onClose, onOpen, onToggle } = useDisclosure();
+
+  const { isCompactMode } = usePreferredLayout();
 
   // citations
   const cite = useNormCite ? (
@@ -95,8 +98,6 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
     </SimpleLink>
   ) : null;
 
-  const divider = useBreakpointValue({ base: undefined, md: <Text px="2">·</Text> });
-
   return (
     <Flex direction="row" as="article" border="1px" borderColor={colors.border} mb={1} borderRadius="md">
       <Flex
@@ -116,9 +117,19 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
       </Flex>
       <Stack direction="column" width="full" spacing={0} mx={3} mt={2}>
         <Flex justifyContent="space-between">
-          <SimpleLink href={`/abs/${encodedCanonicalID}/abstract`} fontWeight="semibold">
-            <Text as={MathJax} dangerouslySetInnerHTML={{ __html: unwrapStringValue(title) }} />
-          </SimpleLink>
+          <Tooltip label={titleHtml} aria-label="title tooltip" placement="bottom" isDisabled={!isCompactMode}>
+            <SimpleLink href={`/abs/${encodedCanonicalID}/abstract`} fontWeight="semibold">
+              {containsMath(titleHtml) ? (
+                <Text
+                  as={MathJax}
+                  dangerouslySetInnerHTML={{ __html: titleHtml }}
+                  noOfLines={isCompactMode ? 1 : undefined}
+                />
+              ) : (
+                <Text dangerouslySetInnerHTML={{ __html: titleHtml }} noOfLines={isCompactMode ? 1 : undefined} />
+              )}
+            </SimpleLink>
+          </Tooltip>
           {!isClient || hideResources ? null : (
             <Flex alignItems="start" ml={1}>
               <ItemResourceDropdowns doc={doc} />
@@ -144,38 +155,28 @@ export const DocumentItem = (props: IItemProps): ReactElement => {
             </Flex>
           )}
         </Flex>
-        <Flex direction="column">
-          <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
+        <Flex direction="column" width="100%">
+          {author_count > 0 && (
+            <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
+          )}
+          <Grid
+            templateRows={{ base: 'repeat(3, 1fr)', md: 'repeat(1, 1fr)' }}
+            templateColumns={{ base: '1fr', md: '7ch minmax(0, 1fr) 16ch 13ch 16ch' }}
             fontSize="xs"
             mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
           >
-            <Text>{formattedPubDate}</Text>
-            <Tooltip
-              label={pub}
-              aria-label="publication tooltip"
-              placement="top"
-              isDisabled={!pub || pub.length <= APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF}
-            >
-              <Text>{truncatedPub}</Text>
-            </Tooltip>
-            {cite}
-          </Stack>
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
-            {doc.volume && <Text>Volume: {doc.volume}</Text>}
-            {doc.page && <Text>Page/ID: {doc.page}</Text>}
-          </Stack>
+            <GridItem>
+              <Text>{formattedPubDate}</Text>
+            </GridItem>
+            <GridItem noOfLines={1}>
+              <Tooltip label={pub} aria-label="publication tooltip" placement="top">
+                <Text>{pub}</Text>
+              </Tooltip>
+            </GridItem>
+            <GridItem>{cite}</GridItem>
+            <GridItem>{doc.volume && <Text>Volume: {doc.volume}</Text>}</GridItem>
+            <GridItem>{doc.page && <Text>Page/ID: {doc.page}</Text>}</GridItem>
+          </Grid>
           <ItemAnnotation
             library={library}
             bibcode={bibcode}

@@ -5,6 +5,8 @@ import {
   CircularProgress,
   Fade,
   Flex,
+  Grid,
+  GridItem,
   Stack,
   Text,
   Tooltip,
@@ -12,7 +14,6 @@ import {
   useTimeout,
 } from '@chakra-ui/react';
 import { AuthorList } from '@/components/AllAuthorsModal';
-import { APP_DEFAULTS } from '@/config';
 import { useAuthorsPerResult } from '@/lib/useAuthorsPerResult';
 import { useIsClient } from '@/lib/useIsClient';
 import { saveScrollPosition } from '@/lib/useScrollRestoration';
@@ -33,6 +34,7 @@ import { containsMath } from '@/utils/common/mathjax';
 import { IDocsEntity } from '@/api/search/types';
 import { keys, toPairs } from 'ramda';
 import { track } from '@/lib/analytics';
+import { usePreferredLayout } from '@/lib/usePreferredLayout';
 
 const AbstractPreview = dynamic<IAbstractPreviewProps>(
   () =>
@@ -95,8 +97,6 @@ export const Item = (props: IItemProps): ReactElement => {
   const formattedPubDate = getFormattedNumericPubdate(pubdate);
   const isClient = useIsClient();
   const maxAuthors = useAuthorsPerResult();
-  const truncatedPub =
-    pub?.length > APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF ? pub.slice(0, APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF) + '...' : pub;
 
   // memoize the isSelected callback on bibcode
   const isChecked = useStore(useCallback((state) => state.isDocSelected(bibcode), [bibcode]));
@@ -104,6 +104,8 @@ export const Item = (props: IItemProps): ReactElement => {
   const colors = useColorModeColors();
 
   const isMobile = useBreakpointValue({ base: true, md: false });
+
+  const { isCompactMode } = usePreferredLayout();
 
   const handleAbstractClick = () => {
     saveScrollPosition();
@@ -142,8 +144,6 @@ export const Item = (props: IItemProps): ReactElement => {
       </SimpleLink>
     ) : null;
 
-  const divider = useBreakpointValue({ base: undefined, md: <Text px="2">·</Text> });
-
   return (
     <Flex
       direction="row"
@@ -181,60 +181,54 @@ export const Item = (props: IItemProps): ReactElement => {
         <Flex
           direction={isMobile ? 'column' : 'row'}
           justifyContent={isMobile ? 'flex-start' : 'space-between'}
-          minH="40px"
+          minH={isCompactMode ? undefined : '40px'}
         >
-          <SimpleLink
-            href={`/abs/${encodedCanonicalID}/abstract`}
-            fontWeight="semibold"
-            className="article-title"
-            data-testid="result-title"
-            onClick={handleAbstractClick}
-          >
-            {containsMath(titleHtml) ? (
-              <Text as={MathJax} dangerouslySetInnerHTML={{ __html: titleHtml }} />
-            ) : (
-              <Text dangerouslySetInnerHTML={{ __html: titleHtml }} />
-            )}
-          </SimpleLink>
+          <Tooltip label={titleHtml} aria-label="title tooltip" placement="bottom" isDisabled={!isCompactMode}>
+            <SimpleLink
+              href={`/abs/${encodedCanonicalID}/abstract`}
+              fontWeight="semibold"
+              className="article-title"
+              data-testid="result-title"
+              onClick={handleAbstractClick}
+            >
+              {containsMath(titleHtml) ? (
+                <Text
+                  as={MathJax}
+                  dangerouslySetInnerHTML={{ __html: titleHtml }}
+                  noOfLines={isCompactMode ? 1 : undefined}
+                />
+              ) : (
+                <Text dangerouslySetInnerHTML={{ __html: titleHtml }} noOfLines={isCompactMode ? 1 : undefined} />
+              )}
+            </SimpleLink>
+          </Tooltip>
           <Flex alignItems="start" ml={isMobile ? 0 : 1} order={isMobile ? -1 : 0} my={isMobile ? 2 : 0}>
             {!isClient || hideActions ? null : <ItemResourceDropdowns doc={doc} rank={index} />}
           </Flex>
         </Flex>
-        <Flex direction="column">
+        <Flex direction="column" width="100%">
           {author_count > 0 && (
             <AuthorList author={author} authorCount={author_count} bibcode={doc.bibcode} maxAuthors={maxAuthors} />
           )}
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
+          <Grid
+            templateRows={{ base: 'repeat(3, 1fr)', md: 'repeat(1, 1fr)' }}
+            templateColumns={{ base: '1fr', md: '7ch minmax(0, 1fr) 16ch 13ch 16ch' }}
             fontSize="xs"
             mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
           >
-            <Text>{formattedPubDate}</Text>
-            <Tooltip
-              label={pub}
-              aria-label="publication tooltip"
-              placement="top"
-              isDisabled={!pub || pub.length <= APP_DEFAULTS.RESULT_ITEM_PUB_CUTOFF}
-            >
-              <Text>{truncatedPub}</Text>
-            </Tooltip>
-            {!!credited && <>{credited}</>}
-            {cite}
-          </Stack>
-          <Stack
-            direction={{ base: 'column', md: 'row' }}
-            fontSize="xs"
-            mt={0.5}
-            gap={{ base: 0.5, md: 0 }}
-            flexWrap="wrap"
-            divider={divider}
-          >
-            {doc.volume && <Text>Volume: {doc.volume}</Text>}
-            {doc.page && <Text>Page/ID: {doc.page}</Text>}
-          </Stack>
+            <GridItem>
+              <Text>{formattedPubDate}</Text>
+            </GridItem>
+            <GridItem noOfLines={1}>
+              <Tooltip label={pub} aria-label="publication tooltip" placement="top">
+                <Text>{pub}</Text>
+              </Tooltip>
+            </GridItem>
+            {!!credited && <GridItem>{credited}</GridItem>}
+            <GridItem>{cite}</GridItem>
+            <GridItem>{doc.volume && <Text>Volume: {doc.volume}</Text>}</GridItem>
+            <GridItem>{doc.page && <Text>Page/ID: {doc.page}</Text>}</GridItem>
+          </Grid>
           {showHighlights && <Highlights highlights={highlights} isFetchingHighlights={isFetchingHighlights} />}
           <AbstractPreview
             bibcode={bibcode}

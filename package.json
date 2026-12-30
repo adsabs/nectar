@@ -32,6 +32,7 @@
     "test:e2e:docker:build": "docker compose -f e2e/docker-compose.yml build",
     "test:e2e:docker:down": "docker compose -f e2e/docker-compose.yml down -v",
     "test:e2e:docker:logs": "docker compose -f e2e/docker-compose.yml logs -f",
+    "test:e2e:docker:update": "docker compose -f e2e/docker-compose.yml run --rm tests sh -c 'cd /app && npm install -g pnpm@10.18.1 && pnpm install --frozen-lockfile && pnpm test:e2e --update-snapshots=changed \"$@\"' sh",
     "build-bibstem-index": "node ./scripts/gen-bibstem-index",
     "analytics:contract": "tsx scripts/export-analytics-contract.mts",
     "analytics:typecheck": "./scripts/typecheck-analytics.sh",

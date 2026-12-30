@@ -1,5 +1,12 @@
 import { APP_DEFAULTS } from '@/config';
-import { DatabaseEnum, ExternalLinkAction, IADSApiUserDataResponse, JournalFormatName, UserDataKeys } from './types';
+import {
+  DatabaseEnum,
+  ExternalLinkAction,
+  IADSApiUserDataResponse,
+  JournalFormatName,
+  LayoutPreference,
+  UserDataKeys,
+} from './types';
 
 export const DEFAULT_EXPORT_FORMAT = 'BibTeX';
 
@@ -31,4 +38,5 @@ export const DEFAULT_USER_DATA: IADSApiUserDataResponse = {
   [UserDataKeys.ABS_AUTHOR_CUTOFF]: `${APP_DEFAULTS.BIBTEX_DEFAULT_AUTHOR_CUTOFF}`,
   [UserDataKeys.PREFERRED_SEARCH_SORT]: `${APP_DEFAULTS.PREFERRED_SEARCH_SORT}`,
   [UserDataKeys.PREFERRED_LIB_SORT]: `${APP_DEFAULTS.PREFERRED_LIB_SORT}`,
+  [UserDataKeys.PREFERRED_LAYOUT]: LayoutPreference.STANDARD,
 };

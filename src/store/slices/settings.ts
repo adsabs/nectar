@@ -2,7 +2,7 @@ import { SearchFacetID } from '@/components/SearchFacet/types';
 import { StoreSlice } from '@/store';
 import { AppMode } from '@/types';
 import { filter, is, pipe, propEq, uniq, without } from 'ramda';
-import { IADSApiUserDataResponse } from '@/api/user/types';
+import { IADSApiUserDataResponse, LayoutPreference } from '@/api/user/types';
 
 export interface ISettingsState {
   settings: {
@@ -14,6 +14,7 @@ export interface ISettingsState {
     };
     // user: Record<string, unknown>;
     user: Partial<IADSApiUserDataResponse>;
+    preferredLayout: LayoutPreference;
   };
 }
 
@@ -31,6 +32,8 @@ export interface ISettingsAction {
   // user settings
   setUserSettings: (userSettings: Partial<IADSApiUserDataResponse>) => void;
   resetUserSettings: () => void;
+  getPreferredLayout: () => LayoutPreference;
+  setPreferredLayout: (layout: LayoutPreference) => void;
 }
 
 type SearchFacetState = {
@@ -78,6 +81,7 @@ export const defaultSettings: ISettingsState['settings'] = {
     ignored: [],
   },
   user: {},
+  preferredLayout: LayoutPreference.STANDARD,
 };
 
 export const settingsSlice: StoreSlice<ISettingsState & ISettingsAction> = (set, get) => ({
@@ -197,6 +201,9 @@ export const settingsSlice: StoreSlice<ISettingsState & ISettingsAction> = (set,
     set((state) => ({ settings: { ...state.settings, user } }), false, 'settings/setUserSettings'),
   resetUserSettings: () =>
     set((state) => ({ settings: { ...state.settings, user: null } }), false, 'settings/resetUser'),
+  getPreferredLayout: () => get().settings.preferredLayout,
+  setPreferredLayout: (preferredLayout) =>
+    set((state) => ({ settings: { ...state.settings, preferredLayout } }), false, 'settings/setPreferredLayout'),
 });
 
 const getIgnoredSearchFacets = (mode: AppMode): SearchFacetID[] => {
