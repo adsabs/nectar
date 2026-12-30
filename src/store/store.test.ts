@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'vitest';
-import { createStore, mergePersistedState } from '@/store/store';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { APP_STORAGE_KEY, backfillNumPerPagePref, createStore, mergePersistedState } from '@/store/store';
 import { AppState } from '@/store';
 import { ORCID_MODE_TIMEOUT } from '@/config';
 import mockOrcidUser from '@/mocks/responses/orcid/exchangeOAuthCode.json';
 import { IUserData } from '@/api/user/types';
+import { readPrefsCookie, SciXPrefs } from '@/utils/common/prefs-cookie';
 
 const seededUser: IUserData = {
   username: 'test@example.com',
@@ -116,5 +117,106 @@ describe('mergePersistedState', () => {
     const merged = mergePersistedState(persistedState, currentState);
 
     expect(merged.user).toEqual(persistedUser);
+  });
+});
+
+describe('backfillNumPerPagePref', () => {
+  const seedCookie = (prefs: SciXPrefs) => {
+    document.cookie = `scix_prefs=${encodeURIComponent(JSON.stringify(prefs))}; Path=/`;
+  };
+  const rehydrated = (numPerPage: unknown): AppState => ({ ...createStore().getState(), numPerPage } as AppState);
+
+  beforeEach(() => {
+    document.cookie = 'scix_prefs=; Max-Age=0; Path=/';
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('backfills a missing cookie key from rehydrated state and keeps other keys', () => {
+    seedCookie({ mode: 'ASTROPHYSICS' });
+
+    backfillNumPerPagePref(rehydrated(50));
+
+    expect(readPrefsCookie()).toEqual({ mode: 'ASTROPHYSICS', numPerPage: 50 });
+  });
+
+  test('overwrites a cookie value that disagrees with rehydrated state', () => {
+    seedCookie({ mode: 'ASTROPHYSICS', numPerPage: 25 });
+
+    backfillNumPerPagePref(rehydrated(50));
+
+    expect(readPrefsCookie()).toEqual({ mode: 'ASTROPHYSICS', numPerPage: 50 });
+  });
+
+  test('leaves the cookie alone when the rehydrated value is not a valid page size', () => {
+    seedCookie({ mode: 'ASTROPHYSICS', numPerPage: 25 });
+
+    backfillNumPerPagePref(rehydrated(7));
+    backfillNumPerPagePref(rehydrated('50'));
+
+    expect(readPrefsCookie()).toEqual({ mode: 'ASTROPHYSICS', numPerPage: 25 });
+  });
+
+  test('does not rewrite the cookie when it already holds the rehydrated value', () => {
+    seedCookie({ mode: 'ASTROPHYSICS', numPerPage: 50 });
+    const cookieWrite = vi.spyOn(document, 'cookie', 'set');
+
+    backfillNumPerPagePref(rehydrated(50));
+    expect(cookieWrite).not.toHaveBeenCalled();
+
+    backfillNumPerPagePref(rehydrated(25));
+    expect(cookieWrite).toHaveBeenCalledTimes(1);
+  });
+
+  test('replaces a JSON null cookie instead of throwing', () => {
+    document.cookie = 'scix_prefs=null; Path=/';
+
+    expect(() => backfillNumPerPagePref(rehydrated(50))).not.toThrow();
+    expect(readPrefsCookie()).toEqual({ numPerPage: 50 });
+  });
+
+  test('leaves the cookie alone when rehydration produced no state', () => {
+    seedCookie({ mode: 'ASTROPHYSICS', numPerPage: 25 });
+
+    backfillNumPerPagePref(undefined);
+
+    expect(readPrefsCookie()).toEqual({ mode: 'ASTROPHYSICS', numPerPage: 25 });
+  });
+});
+
+describe('persist rehydration with persist enabled', () => {
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development');
+    window.localStorage.clear();
+    document.cookie = 'scix_prefs=; Max-Age=0; Path=/';
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    window.localStorage.clear();
+  });
+
+  test('backfills the cookie from localStorage over a disagreeing cookie value', () => {
+    document.cookie = `scix_prefs=${encodeURIComponent(
+      JSON.stringify({ mode: 'ASTROPHYSICS', numPerPage: 25 }),
+    )}; Path=/`;
+    window.localStorage.setItem(APP_STORAGE_KEY, JSON.stringify({ state: { numPerPage: 50 }, version: 0 }));
+
+    const store = createStore();
+
+    expect(store.getState().numPerPage).toBe(50);
+    expect(readPrefsCookie()).toEqual({ mode: 'ASTROPHYSICS', numPerPage: 50 });
+  });
+
+  test('persists the same localStorage keys as before', () => {
+    const store = createStore();
+
+    store.getState().setNumPerPage(50);
+
+    const payload = JSON.parse(window.localStorage.getItem(APP_STORAGE_KEY) ?? '{}') as { state: Partial<AppState> };
+    expect(Object.keys(payload.state).sort()).toEqual(['mode', 'numPerPage', 'orcid', 'settings', 'user']);
+    expect(payload.state.numPerPage).toBe(50);
   });
 });

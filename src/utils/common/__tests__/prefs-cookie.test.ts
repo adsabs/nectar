@@ -26,6 +26,14 @@ describe('readPrefsCookie', () => {
     expect(readPrefsCookie(`scix_prefs=${encodeURIComponent('{bad')}`)).toEqual({});
   });
 
+  test('returns empty object when scix_prefs holds JSON null', () => {
+    expect(readPrefsCookie('scix_prefs=null')).toEqual({});
+  });
+
+  test('returns empty object when scix_prefs holds a JSON array', () => {
+    expect(readPrefsCookie(`scix_prefs=${encodeURIComponent('["ASTROPHYSICS"]')}`)).toEqual({});
+  });
+
   test('returns empty object on malformed URI encoding', () => {
     expect(readPrefsCookie('scix_prefs=%zz')).toEqual({});
   });
@@ -65,6 +73,11 @@ describe('writePrefsCookie', () => {
     const [, value] = pair.split('=');
     const parsed = JSON.parse(decodeURIComponent(value));
     expect(parsed).not.toHaveProperty('mode');
+  });
+
+  test('round-trips numPerPage as a number', () => {
+    writePrefsCookie({ numPerPage: 50 });
+    expect(readPrefsCookie(document.cookie)).toEqual({ numPerPage: 50 });
   });
 
   test('does not throw when called with an empty updates object', () => {

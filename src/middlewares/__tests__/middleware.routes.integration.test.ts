@@ -5,6 +5,7 @@ import { middleware } from '@/middleware';
 import { server } from '@/mocks/server';
 import { getIronSession } from 'iron-session/edge';
 import { getIsolationScope, Scope } from '@sentry/nextjs';
+import { writePrefsCookie } from '@/utils/common/prefs-cookie';
 
 vi.mock('@sentry/nextjs', async (orig) => {
   const actual = await orig<typeof import('@sentry/nextjs')>();
@@ -535,6 +536,22 @@ describe('middleware route integration', () => {
       expect(prefs).not.toBeNull();
       expect(prefs!.mode).toBe('HELIOPHYSICS');
       expect(prefs!.searchMode).toBeUndefined();
+    });
+
+    test('a discipline route mode write preserves a client-written numPerPage', async () => {
+      document.cookie = 'scix_prefs=; Max-Age=0; Path=/';
+      writePrefsCookie({ mode: 'ASTROPHYSICS', searchMode: 'ADS_COMPAT', numPerPage: 50 });
+      const clientCookie = document.cookie.split('; ').find((c) => c.startsWith('scix_prefs='));
+      document.cookie = 'scix_prefs=; Max-Age=0; Path=/';
+      const req = makeReq('https://example.com/heliophysics', {
+        headers: { cookie: clientCookie },
+      });
+      const res = (await middleware(req)) as NextResponse;
+      expect(res.status).toBe(307);
+      const prefs = getPrefsCookie(res);
+      expect(prefs).not.toBeNull();
+      expect(prefs!.mode).toBe('HELIOPHYSICS');
+      expect(prefs!.numPerPage).toBe(50);
     });
 
     test('legacy ADS referrer redirects to /?fromADS=true and seeds ASTROPHYSICS only', async () => {

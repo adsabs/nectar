@@ -17,6 +17,8 @@ import { AppSerializableState, AppState } from './types';
 import { isPlainObject, isPrimitive } from 'ramda-adjunct';
 import { logger } from '@/logger';
 import { isAuthenticated } from '@/auth-utils';
+import { isNumPerPageType } from '@/utils/common/guards';
+import { readPrefsCookie, writePrefsCookie } from '@/utils/common/prefs-cookie';
 
 export const APP_STORAGE_KEY = 'nectar-app-state';
 
@@ -42,6 +44,12 @@ export const mergePersistedState = (persistedState: Partial<AppState>, currentSt
     }
   }
   return merged;
+};
+
+export const backfillNumPerPagePref = (state: AppState | undefined): void => {
+  if (state && isNumPerPageType(state.numPerPage) && readPrefsCookie().numPerPage !== state.numPerPage) {
+    writePrefsCookie({ numPerPage: state.numPerPage });
+  }
 };
 
 export const createStore = (preloadedState: Partial<AppState> = {}) => {
@@ -82,6 +90,7 @@ export const createStore = (preloadedState: Partial<AppState> = {}) => {
             orcid: state.orcid,
           }),
           merge: mergePersistedState,
+          onRehydrateStorage: () => backfillNumPerPagePref,
         }),
         { name: APP_STORAGE_KEY },
       ),

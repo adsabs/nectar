@@ -1,6 +1,7 @@
 export interface SciXPrefs {
   searchMode?: string;
   mode?: string;
+  numPerPage?: number;
 }
 
 const COOKIE_NAME = 'scix_prefs';
@@ -14,7 +15,8 @@ export const readPrefsCookie = (cookieSource?: string): SciXPrefs => {
     return {};
   }
   try {
-    return JSON.parse(decodeURIComponent(match[1])) as SciXPrefs;
+    const parsed: unknown = JSON.parse(decodeURIComponent(match[1]));
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as SciXPrefs) : {};
   } catch {
     return {};
   }
