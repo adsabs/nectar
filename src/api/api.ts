@@ -4,7 +4,6 @@ import { defaultRequestConfig } from './config';
 import type { ApiRequestConfig } from './types';
 import { IApiUserResponse } from '@/pages/api/user';
 import { logger } from '@/logger';
-import { buildStorage, CacheOptions, setupCache, StorageValue } from 'axios-cache-interceptor';
 import { isUserData, isValidToken, pickUserData } from '@/auth-utils';
 import crypto from 'crypto';
 import { identity } from 'ramda';
@@ -58,35 +57,23 @@ enum API_STATUS {
 
 const log = logger.child({}, { msgPrefix: '[api] ' });
 
-const getClientSideCacheConfig = async () => {
-  const idb = await import('idb-keyval');
-  const storage = buildStorage({
-    async find(key) {
-      const value = await idb.get<string>(key);
-      if (!value) {
-        return;
-      }
-      return JSON.parse(value) as StorageValue;
-    },
-    async set(key, value) {
-      await idb.set(key, JSON.stringify(value));
-    },
-    async remove(key) {
-      await idb.del(key);
-    },
-  });
-
-  const config: CacheOptions = {
-    debug: log.debug,
-    cacheTakeover: false,
-    cachePredicate: {
-      ignoreUrls: [/^(?!\/search\/)/],
-    },
-    storage,
-  };
-
-  return config;
+const purgeLegacyKeyvalStore = () => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    if (typeof indexedDB === 'undefined') {
+      return;
+    }
+    const request = indexedDB.deleteDatabase('keyval-store');
+    request.onerror = () => log.debug('Failed to delete legacy keyval-store');
+    request.onblocked = () => log.debug('Deleting legacy keyval-store was blocked');
+  } catch (err) {
+    log.debug({ err }, 'Failed to delete legacy keyval-store');
+  }
 };
+
+purgeLegacyKeyvalStore();
 
 /**
  * Api structure that wraps the axios instance
@@ -110,7 +97,7 @@ class Api {
     return this.pendingRequestsMap.entries();
   }
 
-  private async init() {
+  private init() {
     this.service.interceptors.response.use(identity, (error: AxiosError & { canRefresh: boolean }) => {
       handleAPIError(error, error.config?.url, { method: error.config?.method });
 
@@ -169,18 +156,6 @@ class Api {
       }
       return Promise.reject(error);
     });
-
-    // setup clientside caching
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
-      try {
-        setupCache(this.service, await getClientSideCacheConfig());
-      } catch (error) {
-        log.error({
-          msg: 'Client-side cache not created.',
-          error,
-        });
-      }
-    }
   }
 
   /**
@@ -399,7 +374,7 @@ class Api {
 
   public reset() {
     this.service = axios.create(defaultRequestConfig);
-    void this.init();
+    this.init();
     this.userData = null;
     this.udInvalidated = false;
     this.botSession = false;
