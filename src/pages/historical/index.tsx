@@ -1,6 +1,5 @@
 import { ControlledPaginationControls } from '@/components/Pagination';
 import { SimpleLink } from '@/components/SimpleLink';
-import { NumPerPageType } from '@/types';
 import {
   Accordion,
   AccordionButton,
@@ -24,9 +23,12 @@ import { NextPage } from 'next';
 import Head from 'next/head';
 import { useEffect, useMemo, useState } from 'react';
 import { useDebounce } from '@/lib/useDebounce';
-import { APP_DEFAULTS } from '@/config';
 import { InfoOutlineIcon } from '@chakra-ui/icons';
 import { BookOpenIcon, DocumentTextIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { useStore } from '@/store';
+import { NumPerPageType } from '@/types';
+import { APP_DEFAULTS } from '@/config';
+import { LoadingMessage } from '@/components/Feedbacks';
 interface HistoricalPublication {
   label: string;
   bibstem: string;
@@ -45,6 +47,21 @@ const HistoricalLitPage: NextPage = () => {
   const [pageIndex, setPageIndex] = useState(0);
 
   const [pageSize, setPageSize] = useState<NumPerPageType>(APP_DEFAULTS.RESULT_PER_PAGE);
+
+  const preferredPageSize = useStore((state) => state.settings.histLitPageSize);
+
+  const savePreferredPageSize = useStore((state) => state.setHistLitPageSize);
+
+  useEffect(() => {
+    if (preferredPageSize !== pageSize) {
+      setPageSize(preferredPageSize);
+    }
+  }, [pageSize, preferredPageSize]);
+
+  const handleUserChangePageSize = (newPageSize: NumPerPageType) => {
+    setPageSize(newPageSize);
+    savePreferredPageSize(newPageSize);
+  };
 
   const [accordionIndex, setAccordionIndex] = useState<number | number[]>(-1);
 
@@ -180,35 +197,40 @@ const HistoricalLitPage: NextPage = () => {
             </Text>
           </Flex>
         </Flex>
-
-        <InputGroup>
-          <Input
-            placeholder="Search by publication name or bibstem"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            type="search"
-          />
-          <InputRightElement>
-            <CloseButton aria-label="Clear search" onClick={handleClearSearch} />
-          </InputRightElement>
-        </InputGroup>
-        <Accordion
-          my={4}
-          allowToggle
-          as="section"
-          aria-label="Historical Observatory Publications list"
-          index={accordionIndex}
-          onChange={(index) => setAccordionIndex(index)}
-        >
-          {renderedList}
-        </Accordion>
-        <ControlledPaginationControls
-          entries={filteredList.length}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          onChangePageSize={setPageSize}
-          onChangePageIndex={setPageIndex}
-        />
+        {histLitList.length === 0 ? (
+          <LoadingMessage />
+        ) : (
+          <>
+            <InputGroup>
+              <Input
+                placeholder="Search by publication name or bibstem"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                type="search"
+              />
+              <InputRightElement>
+                <CloseButton aria-label="Clear search" onClick={handleClearSearch} />
+              </InputRightElement>
+            </InputGroup>
+            <Accordion
+              my={4}
+              allowToggle
+              as="section"
+              aria-label="Historical Observatory Publications list"
+              index={accordionIndex}
+              onChange={(index) => setAccordionIndex(index)}
+            >
+              {renderedList}
+            </Accordion>
+            <ControlledPaginationControls
+              entries={filteredList.length}
+              pageIndex={pageIndex}
+              pageSize={pageSize}
+              onChangePageSize={handleUserChangePageSize}
+              onChangePageIndex={setPageIndex}
+            />
+          </>
+        )}
       </Container>
     </>
   );

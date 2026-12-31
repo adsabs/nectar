@@ -1,8 +1,9 @@
 import { SearchFacetID } from '@/components/SearchFacet/types';
 import { StoreSlice } from '@/store';
-import { AppMode } from '@/types';
+import { AppMode, NumPerPageType } from '@/types';
 import { filter, is, pipe, propEq, uniq, without } from 'ramda';
 import { IADSApiUserDataResponse } from '@/api/user/types';
+import { APP_DEFAULTS } from '@/config';
 
 export interface ISettingsState {
   settings: {
@@ -14,6 +15,7 @@ export interface ISettingsState {
     };
     // user: Record<string, unknown>;
     user: Partial<IADSApiUserDataResponse>;
+    histLitPageSize: NumPerPageType;
   };
 }
 
@@ -31,6 +33,8 @@ export interface ISettingsAction {
   // user settings
   setUserSettings: (userSettings: Partial<IADSApiUserDataResponse>) => void;
   resetUserSettings: () => void;
+  setHistLitPageSize: (n: NumPerPageType) => void;
+  getHistLitPageSize: () => NumPerPageType;
 }
 
 type SearchFacetState = {
@@ -78,6 +82,7 @@ export const defaultSettings: ISettingsState['settings'] = {
     ignored: [],
   },
   user: {},
+  histLitPageSize: APP_DEFAULTS.RESULT_PER_PAGE,
 };
 
 export const settingsSlice: StoreSlice<ISettingsState & ISettingsAction> = (set, get) => ({
@@ -197,6 +202,9 @@ export const settingsSlice: StoreSlice<ISettingsState & ISettingsAction> = (set,
     set((state) => ({ settings: { ...state.settings, user } }), false, 'settings/setUserSettings'),
   resetUserSettings: () =>
     set((state) => ({ settings: { ...state.settings, user: null } }), false, 'settings/resetUser'),
+  getHistLitPageSize: () => get().settings.histLitPageSize,
+  setHistLitPageSize: (size) =>
+    set((state) => ({ settings: { ...state.settings, histLitPageSize: size } }), false, 'settings/setHistLitPageSize'),
 });
 
 const getIgnoredSearchFacets = (mode: AppMode): SearchFacetID[] => {
